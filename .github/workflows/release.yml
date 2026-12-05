@@ -1,0 +1,109 @@
+name: Release
+
+# The public half of a release (SB-0034). release/cut.sh in the private repo has already run the
+# full gate and checked the copied-out trees, then pushed them here as a cut/v* tag. This builds
+# both binaries, signs and notarizes the Mac one, installs the formula on a Mac, and only then
+# publishes. Only someone who can push a tag starts it, so a fork's pull request never runs it or
+# sees its secrets.
+on:
+  push:
+    tags: ["cut/v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - run: cargo build --release --locked -p sync-bench --target aarch64-apple-darwin
+      - run: cargo build --release --locked -p sync-bench --target x86_64-apple-darwin
+      - run: |
+          mkdir -p dist
+          lipo -create -output dist/sync-bench \
+            target/aarch64-apple-darwin/release/sync-bench target/x86_64-apple-darwin/release/sync-bench
+
+      - name: Sign and notarize
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: .release/sign-mac.sh dist/sync-bench
+
+      - run: |
+          cp -R LICENSE-MIT LICENSE-APACHE crates/sync-bench/share/. dist/
+          tar -czf "sync-bench-$TAG-macos-universal.tar.gz" -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: sync-bench-*.tar.gz
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: cargo build --release --locked -p sync-bench
+      - run: |
+          mkdir -p dist
+          cp -R target/release/sync-bench LICENSE-MIT LICENSE-APACHE crates/sync-bench/share/. dist/
+          tar -czf "sync-bench-$TAG-linux-x86_64.tar.gz" -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: sync-bench-*.tar.gz
+
+  check-mac:
+    needs: [macos, linux]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/out/binaries
+          merge-multiple: true
+      - name: Write the Homebrew formula
+        run: |
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out/homebrew-tap/Formula"
+          .release/formula.sh "${TAG#v}" "$out"/binaries/*-macos-universal.tar.gz \
+            "$out"/binaries/*-linux-x86_64.tar.gz >"$out/homebrew-tap/Formula/sync-bench.rb"
+      - run: .release/check-mac.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homebrew-tap
+          path: ${{ runner.temp }}/out/homebrew-tap
+
+  publish:
+    needs: check-mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: ${{ runner.temp }}/out/binaries
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: ${{ runner.temp }}/out/binaries
+      - uses: actions/download-artifact@v4
+        with:
+          name: homebrew-tap
+          path: ${{ runner.temp }}/out/homebrew-tap
+      - name: Push the CLI, its release, the tap and the Action
+        env:
+          TOKEN: ${{ secrets.PUBLIC_REPOS_TOKEN }}
+        run: .release/publish.sh "$RUNNER_TEMP/out" "$TAG"
