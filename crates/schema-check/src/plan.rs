@@ -7,7 +7,8 @@ use crate::{Field, Grant, Schema};
 
 /// What deploying Development to Production would change, before anyone clicks Deploy in the
 /// CloudKit Console. Each addition is a note, and the ones Production can never take back say
-/// "Permanent". A change Production can't take is an error, worded as the schema check words it.
+/// "Permanent". A change Production can't take is an error. A retyped or re-encrypted field is
+/// worded as the schema check words it, since it fails saves too; a dropped field fails only here.
 /// What only Production has is left out: a deploy leaves it as it is.
 pub fn plan_deploy(development: &Schema, production: &Schema) -> Report {
     let mut findings: Vec<Finding> = diff(development, production)
@@ -37,9 +38,10 @@ fn plan_finding(change: &Change<'_>) -> Option<Finding> {
             index,
         } => Some(index_added(type_name, name, index)),
         Change::GrantAdded { type_name, grant } => Some(grant_added(type_name, grant)),
-        Change::FieldRetyped { .. }
-        | Change::FieldEncryptionChanged { .. }
-        | Change::FieldRemoved { .. } => Some(finding(AppSide::Development, change)),
+        Change::FieldRemoved { type_name, name } => Some(field_removed(type_name, name)),
+        Change::FieldRetyped { .. } | Change::FieldEncryptionChanged { .. } => {
+            Some(finding(AppSide::Development, change))
+        }
         Change::TypeOnlyInProduction { .. }
         | Change::IndexOnlyInProduction { .. }
         | Change::GrantOnlyInProduction { .. } => None,
@@ -120,6 +122,20 @@ fn grant_added(type_name: &str, grant: &Grant) -> Finding {
             "Deploy it if `{role}` should have that access; if not, take the grant out of Development first."
         ),
         apple_term: Some("Security Roles"),
+        location: None,
+    }
+}
+
+fn field_removed(type_name: &str, name: &str) -> Finding {
+    Finding {
+        code: "plan.field-removed",
+        severity: Severity::Error,
+        what: format!("Production has field `{name}` on `{type_name}`, which Development drops."),
+        breaks: "Production never deletes a deployed field, so the deploy fails, and nothing new in Development reaches users.".into(),
+        fix: format!(
+            "Put `{name}` back in Development; an app that no longer uses a field just stops setting it."
+        ),
+        apple_term: Some(DEPLOY),
         location: None,
     }
 }

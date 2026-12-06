@@ -4,10 +4,10 @@ use std::path::PathBuf;
 use cktool::Cktool;
 use clap::{ArgGroup, Args, Parser, Subcommand, ValueEnum};
 use commands::{
-    AppSchema, ContainerCheck, Doctor, Explain, Init, Lint, RecordingSummarize, SchemaCheck,
-    SchemaPlan,
+    AppSchema, ContainerCheck, Doctor, Explain, Init, LabRun, Lint, RecordingSummarize,
+    SchemaCheck, SchemaPlan, Tests,
 };
-use sync_bench_kit::{Error, ExitCode, Report, ids};
+use sync_bench_kit::{Error, ExitCode, GithubCommit, Report, ids};
 
 /// Tests iCloud sync for Apple apps.
 #[derive(Parser)]
@@ -33,6 +33,9 @@ enum Command {
     /// Say what a CloudKit error means, why it happens and what to do about it, or what a lint or
     /// doctor rule catches and how to fix it.
     Explain(ExplainArgs),
+    /// Run the simulated iCloud's failure catalogue and the app's own cases through the Swift
+    /// package's tests, and say which held on each seed.
+    Lab(LabArgs),
     /// Read a recording of what real iCloud did, written by Sync Bench's probe.
     Recording {
         #[command(subcommand)]
@@ -75,6 +78,37 @@ struct ExplainArgs {
     json: bool,
 }
 
+#[derive(Args)]
+struct LabArgs {
+    /// The Swift package whose tests run the catalogue with SyncBenchLab, run with `swift test`. With
+    /// `--scheme`, the Xcode project or workspace, or the folder holding one, run with
+    /// `xcodebuild test`.
+    #[arg(value_name = "PATH", default_value = ".")]
+    path: PathBuf,
+
+    /// Run the tests in an Xcode project with `xcodebuild test` and this scheme, rather than a Swift
+    /// package's with `swift test`.
+    #[arg(long, value_name = "SCHEME")]
+    scheme: Option<String>,
+
+    /// Where `xcodebuild` runs the tests, as its `-destination` takes it, like
+    /// 'platform=iOS Simulator,name=iPhone 17'. Needed for an iOS scheme.
+    #[arg(long, value_name = "SPECIFIER", requires = "scheme")]
+    destination: Option<String>,
+
+    /// Run only the case with this name, as a failure's replay command names it.
+    #[arg(long = "case", value_name = "NAME")]
+    case_name: Option<String>,
+
+    /// Run every case on this seed only, instead of seeds drawn fresh.
+    #[arg(long, value_name = "SEED")]
+    seed: Option<u64>,
+
+    /// Print JSON for agents and CI.
+    #[arg(long)]
+    json: bool,
+}
+
 #[derive(Subcommand)]
 enum RecordingCommand {
     /// Say per scenario and device what iCloud did, in plain sentences, and what each device ended
@@ -106,8 +140,9 @@ struct LintArgs {
 
 #[derive(Args)]
 struct DoctorArgs {
-    /// The folder holding the app's .xcodeproj, or the .xcodeproj itself. Each target's Release
-    /// configuration is checked, and Swift files beside it are searched for container IDs.
+    /// The folder holding the app's .xcodeproj, XcodeGen project.yml or Tuist Project.swift, or
+    /// that file itself. Each target's Release configuration is checked, and Swift files beside it
+    /// are searched for container IDs.
     #[arg(value_name = "PATH")]
     path: PathBuf,
 
@@ -249,6 +284,7 @@ fn main() -> std::process::ExitCode {
             args.output.format(),
         ),
         Command::Explain(args) => explain(args),
+        Command::Lab(args) => lab(args),
         Command::Recording {
             command: RecordingCommand::Summarize(args),
         } => recording_summarize(args),
@@ -312,11 +348,35 @@ fn print_result(result: Result<Report, Error>, format: Format) -> ExitCode {
         (Ok(report), Format::Text) => print_stdout(&report.to_text(), report.exit_code()),
         (Ok(report), Format::Json) => print_stdout(&report.to_json(), report.exit_code()),
         (Ok(report), Format::Xcode) => print_stdout(&report.to_xcode(), report.exit_code()),
-        (Ok(report), Format::Github) => print_stdout(&report.to_github(), report.exit_code()),
+        (Ok(report), Format::Github) => print_github(&report),
         (Err(error), Format::Xcode) => print_stdout(&error.to_xcode(), error.exit_code()),
         (Err(error), Format::Github) => print_stdout(&error.to_github(), error.exit_code()),
         (Err(error), format) => print_error(&error, matches!(format, Format::Json)),
     }
+}
+
+/// The report for the log and the annotations, and the same report as markdown appended to the
+/// job summary when GitHub names its file. A summary that can't be written costs the run its
+/// summary and not its result, so it's a warning rather than a failed check.
+fn print_github(report: &Report) -> ExitCode {
+    let mut output = report.to_github();
+    let summary_file = std::env::var_os("GITHUB_STEP_SUMMARY").filter(|path| !path.is_empty());
+    if let Some(path) = summary_file {
+        let markdown = report.to_github_summary(GithubCommit::from_env().as_ref());
+        let appended = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .and_then(|mut file| file.write_all(markdown.as_bytes()));
+        if let Err(error) = appended {
+            output.push_str(&format!(
+                "::warning title=sync-bench couldn't write the job summary::Appending to {} failed: {error}\n",
+                PathBuf::from(path).display()
+            ));
+        }
+    }
+
+    print_stdout(&output, report.exit_code())
 }
 
 fn init(args: InitArgs) -> ExitCode {
@@ -350,6 +410,35 @@ fn explain(args: ExplainArgs) -> ExitCode {
             };
 
             print_stdout(&output, ExitCode::Clean)
+        }
+        Err(error) => print_error(&error, args.json),
+    }
+}
+
+fn lab(args: LabArgs) -> ExitCode {
+    let tests = match args.scheme {
+        Some(scheme) => Tests::Xcode {
+            scheme,
+            destination: args.destination,
+        },
+        None => Tests::SwiftPackage,
+    };
+    let test = LabRun {
+        path: args.path,
+        tests,
+        case: args.case_name,
+        seed: args.seed,
+    };
+
+    match commands::lab(&test) {
+        Ok(report) => {
+            let output = if args.json {
+                report.to_json()
+            } else {
+                report.to_text()
+            };
+
+            print_stdout(&output, report.exit_code())
         }
         Err(error) => print_error(&error, args.json),
     }
@@ -571,6 +660,9 @@ mod tests {
             .find_subcommand("recording")
             .and_then(|recording| recording.find_subcommand("summarize"))
             .unwrap_or_else(|| panic!("sync-bench has no recording summarize command"));
+        let lab = cli
+            .find_subcommand("lab")
+            .unwrap_or_else(|| panic!("sync-bench has no lab command"));
 
         let mut commands = Vec::new();
         leaf_command_paths(&cli, "", &mut commands);
@@ -583,6 +675,7 @@ mod tests {
                 "doctor",
                 "explain",
                 "init",
+                "lab",
                 "lint",
                 "mcp",
                 "recording_summarize",
@@ -602,6 +695,7 @@ mod tests {
         let init = command_reference(init, &["init"]);
         let recording_summarize =
             command_reference(recording_summarize, &["recording", "summarize"]);
+        let lab = command_reference(lab, &["lab"]);
 
         let mut mcp = command_reference(mcp, &["mcp"]);
         mcp["mcpTool"] = Value::Null;
@@ -616,7 +710,7 @@ mod tests {
 
         let reference = json!({
             "about": cli.get_about().map(ToString::to_string),
-            "commands": [init, schema_check, schema_plan, lint, doctor, explain, recording_summarize, mcp],
+            "commands": [init, schema_check, schema_plan, lint, doctor, explain, recording_summarize, lab, mcp],
             "exitCodes": exit_codes,
         });
 

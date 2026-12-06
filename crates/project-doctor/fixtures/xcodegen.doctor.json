@@ -1,0 +1,39 @@
+{
+  "findings": [
+    {
+      "appleTerm": "APS Environment Entitlement",
+      "breaks": "CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.",
+      "code": "doctor.push-missing",
+      "file": "Notes/Notes.entitlements",
+      "fix": "Add the Push Notifications capability to the target.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/doctor-push-missing",
+      "severity": "error",
+      "what": "Notes/Notes.entitlements: Notes: the entitlements have no `aps-environment` key."
+    },
+    {
+      "appleTerm": "UIBackgroundModes",
+      "breaks": "A change from another device can't wake the app, so it shows up only after the app is next opened.",
+      "code": "doctor.background-mode-missing",
+      "file": "project.yml",
+      "fix": "Tick Remote notifications under Background Modes in the target's Signing & Capabilities.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/doctor-background-mode-missing",
+      "severity": "error",
+      "what": "project.yml: Notes: the app's background modes don't include `remote-notification`."
+    },
+    {
+      "appleTerm": "iCloud Container Identifiers Entitlement",
+      "breaks": "Opening a container the app isn't entitled to fails, so nothing syncs.",
+      "code": "doctor.container-unlisted",
+      "file": "project.yml",
+      "fix": "Add `iCloud.dev.example.archive` to the target's iCloud containers, or name one `Notes/Notes.entitlements` lists.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/doctor-container-unlisted",
+      "severity": "error",
+      "what": "project.yml: Notes: the Info.plist names the container `iCloud.dev.example.archive`, which `Notes/Notes.entitlements` doesn't list."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "Found 3 problems in the iCloud setup of 1 target."
+}

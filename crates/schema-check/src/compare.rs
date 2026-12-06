@@ -336,17 +336,21 @@ fn field_encryption_changed(side: AppSide, type_name: &str, name: &str, app: &Fi
     }
 }
 
+/// A note, because the schema check asks whether this build syncs, and it does: Production keeps
+/// the field and the build just doesn't set it. The deploy it would break is the deploy plan's
+/// error, so a branch that's only behind Production isn't stopped from shipping.
 fn field_removed(side: AppSide, type_name: &str, name: &str) -> Finding {
+    let side = side.name();
+
     Finding {
         code: "schema.field-removed",
-        severity: Severity::Error,
-        what: format!(
-            "Production has field `{name}` on `{type_name}`, which {} drops.",
-            side.name()
+        severity: Severity::Note,
+        what: format!("Production has field `{name}` on `{type_name}`, which {side} doesn't."),
+        breaks: format!(
+            "Nothing fails in this build: Production keeps `{name}`, and the app just doesn't set it. Deploying {side} would fail, though, because Production never deletes a deployed field."
         ),
-        breaks: "Production never deletes a deployed field, so this schema can't be deployed, and nothing new in it reaches users.".into(),
         fix: format!(
-            "Put `{name}` back in the schema; an app that no longer uses a field just stops setting it."
+            "Before the next deploy, put `{name}` back in {side}: merge the branch that added it if this one is only behind, or declare it again and stop setting it if the app no longer uses it."
         ),
         apple_term: Some(DEPLOY),
         location: None,

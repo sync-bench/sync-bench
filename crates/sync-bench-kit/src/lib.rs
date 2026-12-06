@@ -9,7 +9,7 @@ mod report;
 pub mod rules;
 
 pub use error::{Error, ErrorCode};
-pub use report::{Finding, Location, Report, Severity};
+pub use report::{Finding, GithubCommit, Location, Report, Severity};
 
 /// Where every page a command links to lives.
 pub const SITE: &str = "https://syncbench.dev";

@@ -13,7 +13,7 @@
 # checksum published with that release. The download runs without the token in its environment.
 set -euo pipefail
 
-SYNC_BENCH_VERSION=0.1.3
+SYNC_BENCH_VERSION=0.1.4
 
 : "${SYNC_BENCH_CONTAINER:?Set SYNC_BENCH_CONTAINER to the iCloud container to check.}"
 : "${SYNC_BENCH_TEAM:?Set SYNC_BENCH_TEAM to the Apple Developer team ID that owns the container.}"

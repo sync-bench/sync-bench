@@ -231,6 +231,24 @@ fn pikos_schema_file_fails_on_the_asset_production_lacks() {
 }
 
 #[test]
+fn a_schema_file_only_behind_production_passes_with_a_note() {
+    let report = compare_schema_file(
+        &parse(PIKOS_PRODUCTION).unwrap(),
+        &parse(PIKOS_CHECKED_IN).unwrap(),
+    );
+
+    assert_eq!(report.exit_code(), ExitCode::Clean);
+    assert_eq!(
+        report
+            .findings
+            .iter()
+            .map(|finding| finding.code)
+            .collect::<Vec<_>>(),
+        ["schema.field-removed"]
+    );
+}
+
+#[test]
 fn pikos_development_matches_production() {
     let production = parse(PIKOS_PRODUCTION).unwrap();
     let report = compare_development(&parse(PIKOS_EXPORTS[0]).unwrap(), &production);
@@ -245,7 +263,7 @@ fn a_schema_file_fails_on_every_change_production_cant_take() {
 
     assert_eq!(report.exit_code(), ExitCode::Findings);
     expect![[r#"
-        5 errors between the app's schema file and Production will fail on users' devices, plus 1 note.
+        4 errors between the app's schema file and Production will fail on users' devices, plus 2 notes.
 
         error[schema.field-missing-in-production]: Production has no field `body` on `Note`, which the app's schema file declares.
           Every save of a `Note` record that sets `body` fails on a user's device.
@@ -261,14 +279,14 @@ fn a_schema_file_fails_on_every_change_production_cant_take() {
           Fix: Keep `title` encrypted, and save the value under a new field name to change it.
           Apple calls this: encryptedValues
 
-        error[schema.field-removed]: Production has field `archived` on `Note`, which the app's schema file drops.
-          Production never deletes a deployed field, so this schema can't be deployed, and nothing new in it reaches users.
-          Fix: Put `archived` back in the schema; an app that no longer uses a field just stops setting it.
-          Apple calls this: Deploy Schema Changes
-
         error[schema.type-missing-in-production]: Production has no record type `Tag`, which the app's schema file declares.
           Every save of a `Tag` record fails on a user's device.
           Fix: Deploy the schema from Development to Production in the CloudKit Console before the build ships.
+          Apple calls this: Deploy Schema Changes
+
+        note[schema.field-removed]: Production has field `archived` on `Note`, which the app's schema file doesn't.
+          Nothing fails in this build: Production keeps `archived`, and the app just doesn't set it. Deploying the app's schema file would fail, though, because Production never deletes a deployed field.
+          Fix: Before the next deploy, put `archived` back in the app's schema file: merge the branch that added it if this one is only behind, or declare it again and stop setting it if the app no longer uses it.
           Apple calls this: Deploy Schema Changes
 
         note[schema.type-only-in-production]: Production has record type `Legacy`, which the app's schema file doesn't.
@@ -521,9 +539,9 @@ fn a_deploy_plan_fails_on_what_production_cant_take() {
           Fix: Keep `title` encrypted, and save the value under a new field name to change it.
           Apple calls this: encryptedValues
 
-        error[schema.field-removed]: Production has field `archived` on `Note`, which Development drops.
-          Production never deletes a deployed field, so this schema can't be deployed, and nothing new in it reaches users.
-          Fix: Put `archived` back in the schema; an app that no longer uses a field just stops setting it.
+        error[plan.field-removed]: Production has field `archived` on `Note`, which Development drops.
+          Production never deletes a deployed field, so the deploy fails, and nothing new in Development reaches users.
+          Fix: Put `archived` back in Development; an app that no longer uses a field just stops setting it.
           Apple calls this: Deploy Schema Changes
 
         note[plan.field-added]: Deploying adds field `body` to `Note` in Production, as encrypted STRING.

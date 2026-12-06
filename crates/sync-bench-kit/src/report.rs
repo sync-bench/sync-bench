@@ -76,6 +76,109 @@ impl Location {
 
         relative.display().to_string()
     }
+
+    /// The file and line as markdown, linked to that line on GitHub when the path is inside the
+    /// repository.
+    fn github_link(&self, commit: Option<&GithubCommit>) -> String {
+        let path = self.path_from_working_directory();
+        let text = markdown_text(&clean(&self.place(&path)));
+        let inside_repository =
+            !path.starts_with('/') && !path.split('/').any(|segment| segment == "..");
+        let Some(commit) = commit.filter(|_| inside_repository) else {
+            return text;
+        };
+        let anchor = self
+            .line
+            .map(|line| format!("#L{line}"))
+            .unwrap_or_default();
+
+        format!("[{text}]({}/{}{anchor})", commit.blob_url, url_path(&path))
+    }
+}
+
+/// The commit a GitHub Actions run checked, for linking a finding to its file.
+pub struct GithubCommit {
+    /// `https://github.com/<owner>/<repo>/blob/<sha>`, which a repository-relative path follows.
+    blob_url: String,
+}
+
+impl GithubCommit {
+    /// From the variables GitHub sets in every step. On a pull request the commit is the merge
+    /// GitHub tests, which holds the pull request's files at the lines the annotations name.
+    pub fn from_env() -> Option<Self> {
+        let var = |name| std::env::var(name).ok().filter(|value| !value.is_empty());
+
+        Some(Self::new(
+            &var("GITHUB_SERVER_URL")?,
+            &var("GITHUB_REPOSITORY")?,
+            &var("GITHUB_SHA")?,
+        ))
+    }
+
+    pub fn new(server: &str, repository: &str, sha: &str) -> Self {
+        Self {
+            blob_url: format!(
+                "{}/{}/blob/{}",
+                server.trim_end_matches('/'),
+                url_path(repository),
+                url_path(sha)
+            ),
+        }
+    }
+}
+
+/// A path for a URL, with every byte but `/` and the unreserved characters percent-encoded, so a
+/// file name can't end the link or add a query.
+fn url_path(path: &str) -> String {
+    let mut encoded = String::with_capacity(path.len());
+    for byte in path.bytes() {
+        let unreserved = byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte);
+        if unreserved {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+
+    encoded
+}
+
+/// Text from the app's files for markdown GitHub renders: every ASCII punctuation mark
+/// backslash-escaped, and `<`, `>` and `&` written as entities, so a name can't open a link, an
+/// image, emphasis or an HTML tag. Call it on text already passed through [`clean`].
+fn markdown_text(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '&' => escaped.push_str("&amp;"),
+            _ if character.is_ascii_punctuation() => {
+                escaped.push('\\');
+                escaped.push(character);
+            }
+            _ => escaped.push(character),
+        }
+    }
+
+    escaped
+}
+
+/// One of the CLI's sentences, whose names sit between backticks, with each name set as code and
+/// everything escaped. A backtick inside a name only shifts which parts are set as code.
+fn markdown_sentence(text: &str) -> String {
+    clean(text)
+        .split('`')
+        .enumerate()
+        .map(|(index, part)| {
+            let is_name = index % 2 == 1;
+            if is_name {
+                format!("<code>{}</code>", markdown_text(part))
+            } else {
+                markdown_text(part)
+            }
+        })
+        .collect()
 }
 
 /// Text from the app's files, like a model's name or a file name, with every control character
@@ -188,7 +291,11 @@ impl Finding {
             Severity::Error => "error",
             Severity::Note => "notice",
         };
-        let mut properties = vec![("title", format!("sync-bench {}", self.code))];
+        let title = match rules::find(self.code) {
+            Some(rule) => format!("{} ({})", rule.title, self.code),
+            None => format!("sync-bench {}", self.code),
+        };
+        let mut properties = vec![("title", title)];
         if let Some(location) = &self.location {
             properties.push(("file", location.path_from_working_directory()));
             if let Some(line) = location.line {
@@ -208,6 +315,38 @@ impl Finding {
         );
 
         github_annotation(level, &properties, &message)
+    }
+
+    /// One list item for a job summary: the rule linked to its page, the file linked to its line
+    /// at the commit the run checked, then the finding's sentences.
+    fn to_github_summary(&self, commit: Option<&GithubCommit>) -> String {
+        let icon = match self.severity {
+            Severity::Error => "❌",
+            Severity::Note => "ℹ️",
+        };
+        let code = format!("<code>{}</code>", markdown_text(self.code));
+        let rule = match (rules::find(self.code), self.page()) {
+            (Some(rule), Some(page)) => {
+                format!("**[{}]({page})** {code}", markdown_text(rule.title))
+            }
+            _ => code,
+        };
+        let place = self
+            .location
+            .as_ref()
+            .map(|location| format!(" · {}", location.github_link(commit)))
+            .unwrap_or_default();
+        let apple_term = self
+            .apple_term
+            .map(|term| format!(" Apple calls this: *{}*.", markdown_text(term)))
+            .unwrap_or_default();
+
+        format!(
+            "- {icon} {rule}{place}\\\n  {}\\\n  {}\\\n  **Fix:** {}{apple_term}\n",
+            markdown_sentence(&self.what),
+            markdown_sentence(&self.breaks),
+            markdown_sentence(&self.fix)
+        )
     }
 
     fn what_with_place(&self) -> String {
@@ -299,6 +438,20 @@ impl Report {
         text
     }
 
+    /// Markdown for a GitHub Actions job summary: the summary, then a list item per finding.
+    pub fn to_github_summary(&self, commit: Option<&GithubCommit>) -> String {
+        let summary: Vec<String> = self.summary.lines().map(markdown_sentence).collect();
+        let mut markdown = format!("{}\n", summary.join("\\\n"));
+        if !self.findings.is_empty() {
+            markdown.push('\n');
+        }
+        for finding in &self.findings {
+            markdown.push_str(&finding.to_github_summary(commit));
+        }
+
+        markdown
+    }
+
     pub fn to_json(&self) -> String {
         let mut document = self.to_value();
         document["schemaVersion"] = SCHEMA_VERSION.into();
@@ -319,7 +472,7 @@ impl Report {
 
 #[cfg(test)]
 mod tests {
-    use super::{Finding, Location, Report, Severity};
+    use super::{Finding, GithubCommit, Location, Report, Severity};
     use crate::ExitCode;
     use expect_test::expect;
 
@@ -424,6 +577,17 @@ mod tests {
         .assert_eq(&text);
     }
 
+    #[test]
+    fn a_github_annotation_is_titled_with_its_rule_then_its_code() {
+        let ruled = Finding {
+            code: "doctor.icloud-missing",
+            ..finding(Severity::Error)
+        };
+
+        expect![[r#"::error title=No target turns on iCloud (doctor.icloud-missing)::Production has no field `body` on `Note`.%0AEvery save of a note fails on a user's device.%0AFix: Deploy the schema to Production in the CloudKit Console.%0AMore: https://syncbench.dev/rules/doctor-icloud-missing"#]]
+        .assert_eq(&ruled.to_github());
+    }
+
     /// A name from the app's files that tries to start its own line: a workflow command that
     /// would fake an annotation and switch off the real ones, and a terminal escape.
     fn hostile() -> Finding {
@@ -461,6 +625,86 @@ mod tests {
             github.contains("X\\u{a}::stop-commands::off\\u{1b}[2K.swift"),
             "{github}"
         );
+    }
+
+    #[test]
+    fn renders_a_job_summary_with_the_rule_and_the_line_linked() {
+        let located = Finding {
+            code: "doctor.icloud-missing",
+            location: Some(Location {
+                shown: "Note.swift".into(),
+                path: "App/Models/My Note.swift".into(),
+                line: Some(12),
+            }),
+            ..finding(Severity::Error)
+        };
+        let commit = GithubCommit::new("https://github.com/", "octo/app", "abc123");
+        let markdown =
+            report(vec![located, finding(Severity::Note)]).to_github_summary(Some(&commit));
+
+        expect![[r#"
+            Production lacks one field the app saves\.
+
+            - ❌ **[No target turns on iCloud](https://syncbench.dev/rules/doctor-icloud-missing)** <code>doctor\.icloud\-missing</code> · [App\/Models\/My Note\.swift\:12](https://github.com/octo/app/blob/abc123/App/Models/My%20Note.swift#L12)\
+              Production has no field <code>body</code> on <code>Note</code>\.\
+              Every save of a note fails on a user\'s device\.\
+              **Fix:** Deploy the schema to Production in the CloudKit Console\. Apple calls this: *Deploy Schema Changes*.
+            - ℹ️ <code>schema\.field\-missing\-in\-production</code>\
+              Production has no field <code>body</code> on <code>Note</code>\.\
+              Every save of a note fails on a user\'s device\.\
+              **Fix:** Deploy the schema to Production in the CloudKit Console\. Apple calls this: *Deploy Schema Changes*.
+        "#]]
+        .assert_eq(&markdown);
+    }
+
+    #[test]
+    fn a_job_summary_links_no_file_outside_the_repository_or_without_a_commit() {
+        let outside = Finding {
+            location: Some(Location {
+                shown: "Note.swift".into(),
+                path: "../elsewhere/Note.swift".into(),
+                line: None,
+            }),
+            ..finding(Severity::Error)
+        };
+        let commit = GithubCommit::new("https://github.com", "octo/app", "abc123");
+
+        let markdown = report(vec![outside]).to_github_summary(Some(&commit));
+        assert!(!markdown.contains("github.com"), "{markdown}");
+
+        let markdown = report(vec![hostile()]).to_github_summary(None);
+        assert!(!markdown.contains("github.com"), "{markdown}");
+    }
+
+    #[test]
+    fn text_from_the_app_adds_no_markdown_or_html_to_a_job_summary() {
+        let named = Finding {
+            what: "Entity `Note<img src=x onerror=y>` links [here](https://evil.example) and **shouts**.".into(),
+            location: Some(Location {
+                shown: "x.swift".into(),
+                path: "x<script>)](https:evil.swift".into(),
+                line: Some(1),
+            }),
+            ..hostile()
+        };
+        let commit = GithubCommit::new("https://github.com", "octo/app", "abc123");
+        let markdown = report(vec![hostile(), named]).to_github_summary(Some(&commit));
+
+        assert!(!markdown.contains('\r'), "{markdown}");
+        assert!(!markdown.contains('\u{1b}'), "{markdown}");
+        assert!(!markdown.contains("<img"), "{markdown}");
+        assert!(!markdown.contains("<script"), "{markdown}");
+        assert!(!markdown.contains("[here]"), "{markdown}");
+        assert!(!markdown.contains("**shouts**"), "{markdown}");
+        assert!(
+            markdown.contains("(https://github.com/octo/app/blob/abc123/x%3Cscript%3E%29%5D%28https%3Aevil.swift#L1)"),
+            "{markdown}"
+        );
+        let list_items = markdown
+            .lines()
+            .filter(|line| line.starts_with("- "))
+            .count();
+        assert_eq!(list_items, 2, "{markdown}");
     }
 
     #[test]

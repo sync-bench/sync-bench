@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 app-build = { path = "../app-build" }
 plist.workspace = true
+serde_yaml_ng.workspace = true
 sync-bench-kit = { path = "../sync-bench-kit" }
 
 [lints]

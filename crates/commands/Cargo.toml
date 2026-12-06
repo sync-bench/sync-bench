@@ -9,11 +9,13 @@ publish.workspace = true
 [dependencies]
 app-build = { path = "../app-build" }
 cloudkit-errors = { path = "../cloudkit-errors" }
+lab-runner = { path = "../lab-runner" }
 model-lint = { path = "../model-lint" }
 project-doctor = { path = "../project-doctor" }
 project-init = { path = "../project-init" }
 recording = { path = "../recording" }
 schema-check = { path = "../schema-check" }
+serde.workspace = true
 serde_json.workspace = true
 sync-bench-kit = { path = "../sync-bench-kit" }
 

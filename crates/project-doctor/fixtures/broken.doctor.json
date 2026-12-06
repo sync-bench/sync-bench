@@ -4,89 +4,89 @@
       "appleTerm": "iCloud Services Entitlement",
       "breaks": "Every CloudKit call fails for a missing entitlement, so nothing syncs.",
       "code": "doctor.cloudkit-missing",
-      "file": null,
+      "file": "Notes/Notes.entitlements",
       "fix": "Tick CloudKit under iCloud in the target's Signing & Capabilities.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-cloudkit-missing",
       "severity": "error",
-      "what": "Notes: `Notes/Notes.entitlements` turns on iCloud without CloudKit."
+      "what": "Notes/Notes.entitlements: Notes: the entitlements turn on iCloud without CloudKit."
     },
     {
       "appleTerm": "iCloud Container Identifiers Entitlement",
       "breaks": "CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.",
       "code": "doctor.container-malformed",
-      "file": null,
+      "file": "Notes/Notes.entitlements",
       "fix": "Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-container-malformed",
       "severity": "error",
-      "what": "Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID."
+      "what": "Notes/Notes.entitlements: Notes: the entitlements name the container `dev.example.journal`, which isn't a container ID."
     },
     {
       "appleTerm": "APS Environment Entitlement",
       "breaks": "CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.",
       "code": "doctor.push-missing",
-      "file": null,
+      "file": "Notes/Notes.entitlements",
       "fix": "Add the Push Notifications capability to the target.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-push-missing",
       "severity": "error",
-      "what": "Notes: `Notes/Notes.entitlements` has no `aps-environment` entitlement."
+      "what": "Notes/Notes.entitlements: Notes: the entitlements have no `aps-environment` key."
     },
     {
       "appleTerm": "UIBackgroundModes",
       "breaks": "A change from another device can't wake the app, so it shows up only after the app is next opened.",
       "code": "doctor.background-mode-missing",
-      "file": null,
+      "file": "Notes/Info.plist",
       "fix": "Tick Remote notifications under Background Modes in the target's Signing & Capabilities.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-background-mode-missing",
       "severity": "error",
-      "what": "Notes: the app's background modes don't include `remote-notification`."
+      "what": "Notes/Info.plist: Notes: the app's background modes don't include `remote-notification`."
     },
     {
       "appleTerm": "iCloud Container Identifiers Entitlement",
       "breaks": "Opening a container the app isn't entitled to fails, so nothing syncs.",
       "code": "doctor.container-unlisted",
-      "file": null,
+      "file": "Notes/Info.plist",
       "fix": "Add `iCloud.dev.example.archive` to the target's iCloud containers, or name one `Notes/Notes.entitlements` lists.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-container-unlisted",
       "severity": "error",
-      "what": "Notes: the Info.plist names the container `iCloud.dev.example.archive`, which `Notes/Notes.entitlements` doesn't list."
+      "what": "Notes/Info.plist: Notes: the Info.plist names the container `iCloud.dev.example.archive`, which `Notes/Notes.entitlements` doesn't list."
     },
     {
       "appleTerm": "iCloud Container Environment",
       "breaks": "App Store Connect refuses the upload, and a Mac build shipped outside the store syncs with Development, apart from every user on Production.",
       "code": "build.icloud-environment-not-production",
-      "file": null,
+      "file": "Notes/Notes.entitlements",
       "fix": "Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, or export the archive with `iCloudContainerEnvironment` set to `Production`.",
       "line": null,
       "page": "https://syncbench.dev/rules/build-icloud-environment-not-production",
       "severity": "error",
-      "what": "Notes: The build's iCloud environment entitlement is `Development`, not `Production`."
+      "what": "Notes/Notes.entitlements: Notes: The build's iCloud environment entitlement is `Development`, not `Production`."
     },
     {
       "appleTerm": "iCloud Container Identifiers Entitlement",
       "breaks": "The app has no container to sync with, so every CloudKit call fails.",
       "code": "doctor.container-missing",
-      "file": null,
+      "file": "NotesMac/NotesMac.entitlements",
       "fix": "Pick or add a container under iCloud in the target's Signing & Capabilities.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-container-missing",
       "severity": "error",
-      "what": "NotesMac: `NotesMac/NotesMac.entitlements` names no iCloud container."
+      "what": "NotesMac/NotesMac.entitlements: NotesMac: the entitlements name no iCloud container."
     },
     {
       "appleTerm": "iCloud Container Environment",
       "breaks": "Its signing decides instead: Production when signed for distribution, Development otherwise.",
       "code": "build.icloud-environment-unset",
-      "file": null,
+      "file": "NotesMac/NotesMac.entitlements",
       "fix": "Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, so the build says which environment it syncs with.",
       "line": null,
       "page": "https://syncbench.dev/rules/build-icloud-environment-unset",
       "severity": "note",
-      "what": "NotesMac: The build doesn't name its iCloud environment."
+      "what": "NotesMac/NotesMac.entitlements: NotesMac: The build doesn't name its iCloud environment."
     },
     {
       "appleTerm": "iCloud Container Identifiers Entitlement",

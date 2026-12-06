@@ -97,7 +97,8 @@ instead, with the release in a comment so Dependabot or Renovate can update it:
 
 `gh api repos/sync-bench/schema-check/commits/v1.2.0 --jq .sha` prints a release's commit. Each
 release installs the sync-bench version it names, and runs it only if it matches the checksum
-published with that release.
+published with that release. [Security](https://syncbench.dev/security) says what else the tools
+do to stay safe on a repository and a runner.
 
 ## Before an upload
 

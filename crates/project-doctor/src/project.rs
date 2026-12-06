@@ -5,7 +5,10 @@ use sync_bench_kit::{Error, ErrorCode, files};
 
 /// The configuration Xcode's default scheme archives with, so the one a shipped build is signed
 /// from.
-const RELEASE: &str = "Release";
+pub(crate) const RELEASE: &str = "Release";
+
+/// The `SDKROOT` of a target that builds for iPhone or iPad.
+pub(crate) const IOS_SDK: &str = "iphoneos";
 
 /// Both name the folder holding the `.xcodeproj`, which a relative path already starts from.
 const ROOT_VARIABLES: &[&str] = &[
@@ -15,18 +18,50 @@ const ROOT_VARIABLES: &[&str] = &[
     "${PROJECT_DIR}/",
 ];
 
-/// One target of an Xcode project, as its Release configuration builds it.
+/// Where an app's targets are defined: an Xcode project, or the spec a generator writes one from.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Project {
+    Xcode(PathBuf),
+    /// XcodeGen's `project.yml`.
+    XcodeGen(PathBuf),
+    /// Tuist's `Project.swift`.
+    Tuist(PathBuf),
+}
+
+impl Project {
+    pub(crate) fn path(&self) -> &Path {
+        match self {
+            Project::Xcode(path) | Project::XcodeGen(path) | Project::Tuist(path) => path,
+        }
+    }
+}
+
+/// One target of an app's project, as its Release configuration builds it.
 #[derive(Debug)]
 pub(crate) struct Target {
     pub(crate) name: String,
     /// The project's Release settings with the target's own over them. `.xcconfig` files aren't
     /// read, so entitlements set in one read as none.
-    settings: Dictionary,
-    /// The folder holding the `.xcodeproj`, where a relative path in a setting starts.
-    root: PathBuf,
+    pub(crate) settings: Dictionary,
+    /// The folder holding the project or its spec, where a relative path in a setting starts.
+    pub(crate) root: PathBuf,
+    /// Entitlements a generator writes from its spec, which win over the file the target names.
+    pub(crate) entitlements: Option<Dictionary>,
+    /// Info.plist keys a generator writes from its spec, which win over the file the target names.
+    pub(crate) info: Option<Dictionary>,
+    /// The project file or spec the target is defined in.
+    pub(crate) defined_in: PathBuf,
 }
 
 impl Target {
+    /// Sets what a generator derives from its spec, unless the spec sets it as a build setting.
+    pub(crate) fn derive_setting(&mut self, key: &str, value: &str) {
+        if !self.settings.contains_key(key) {
+            self.settings
+                .insert(key.to_owned(), Value::String(value.to_owned()));
+        }
+    }
+
     pub(crate) fn setting(&self, key: &str) -> Option<String> {
         self.settings
             .get(key)
@@ -105,21 +140,37 @@ impl Target {
     }
 }
 
-/// Every target in the `.xcodeproj` that has a Release configuration, in the project's order.
-pub(crate) fn targets(project: &Path) -> Result<Vec<Target>, Error> {
-    let file = project.join("project.pbxproj");
-    let invalid = |cause: Box<dyn std::error::Error + Send + Sync>| {
-        Error::new(ErrorCode::DoctorProjectInvalid, file.display().to_string()).with_cause(cause)
-    };
-
-    let document = files::read_plist(&file).map_err(|cause| invalid(cause.into()))?;
-    let root = project.parent().unwrap_or(Path::new(".")).to_owned();
-
-    read_targets(&document, &root)
-        .ok_or_else(|| invalid("its objects aren't laid out as Xcode writes a project".into()))
+pub(crate) fn targets(project: &Project) -> Result<Vec<Target>, Error> {
+    match project {
+        Project::Xcode(path) => xcode_targets(path),
+        Project::XcodeGen(path) => crate::xcodegen::targets(path),
+        Project::Tuist(path) => crate::tuist::targets(path),
+    }
 }
 
-fn read_targets(document: &Value, root: &Path) -> Option<Vec<Target>> {
+pub(crate) fn invalid(
+    file: &Path,
+    cause: impl Into<Box<dyn std::error::Error + Send + Sync>>,
+) -> Error {
+    Error::new(ErrorCode::DoctorProjectInvalid, file.display().to_string()).with_cause(cause)
+}
+
+/// Every target in the `.xcodeproj` that has a Release configuration, in the project's order.
+fn xcode_targets(project: &Path) -> Result<Vec<Target>, Error> {
+    let file = project.join("project.pbxproj");
+
+    let document = files::read_plist(&file).map_err(|cause| invalid(&file, cause))?;
+    let root = project.parent().unwrap_or(Path::new(".")).to_owned();
+
+    read_targets(&document, &root, &file).ok_or_else(|| {
+        invalid(
+            &file,
+            "its objects aren't laid out as Xcode writes a project",
+        )
+    })
+}
+
+fn read_targets(document: &Value, root: &Path, file: &Path) -> Option<Vec<Target>> {
     let document = document.as_dictionary()?;
     let objects = document.get("objects")?.as_dictionary()?;
     let project = object(objects, document.get("rootObject")?)?;
@@ -144,6 +195,9 @@ fn read_targets(document: &Value, root: &Path) -> Option<Vec<Target>> {
             name,
             settings,
             root: root.to_owned(),
+            entitlements: None,
+            info: None,
+            defined_in: file.to_owned(),
         });
     }
 

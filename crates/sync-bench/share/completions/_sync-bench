@@ -124,7 +124,7 @@ _arguments "${_arguments_options[@]}" : \
 '(--format)--json[Print JSON for agents and CI]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':path -- The folder holding the app'\''s .xcodeproj, or the .xcodeproj itself. Each target'\''s Release configuration is checked, and Swift files beside it are searched for container IDs:_files' \
+':path -- The folder holding the app'\''s .xcodeproj, XcodeGen project.yml or Tuist Project.swift, or that file itself. Each target'\''s Release configuration is checked, and Swift files beside it are searched for container IDs:_files' \
 && ret=0
 ;;
 (explain)
@@ -133,6 +133,18 @@ _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
 ':error -- A CloudKit error'\''s code, such as 25 or (25/2035), or its name, such as quotaExceeded or CKErrorQuotaExceeded. Or a lint or doctor finding'\''s code, such as lint.unique-constraint:_default' \
+&& ret=0
+;;
+(lab)
+_arguments "${_arguments_options[@]}" : \
+'--scheme=[Run the tests in an Xcode project with \`xcodebuild test\` and this scheme, rather than a Swift package'\''s with \`swift test\`]:SCHEME:_default' \
+'--destination=[Where \`xcodebuild\` runs the tests, as its \`-destination\` takes it, like '\''platform=iOS Simulator,name=iPhone 17'\''. Needed for an iOS scheme]:SPECIFIER:_default' \
+'--case=[Run only the case with this name, as a failure'\''s replay command names it]:NAME:_default' \
+'--seed=[Run every case on this seed only, instead of seeds drawn fresh]:SEED:_default' \
+'--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::path -- The Swift package whose tests run the catalogue with SyncBenchLab, run with `swift test`. With `--scheme`, the Xcode project or workspace, or the folder holding one, run with `xcodebuild test`:_files' \
 && ret=0
 ;;
 (recording)
@@ -243,6 +255,10 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(lab)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
 (recording)
 _arguments "${_arguments_options[@]}" : \
 ":: :_sync-bench__subcmd__help__subcmd__recording_commands" \
@@ -288,6 +304,7 @@ _sync-bench_commands() {
 'lint:Fail on SwiftData models and Core Data model files that CloudKit sync refuses' \
 'doctor:Fail when an Xcode project'\''s setup is missing something iCloud sync needs' \
 'explain:Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it' \
+'lab:Run the simulated iCloud'\''s failure catalogue and the app'\''s own cases through the Swift package'\''s tests, and say which held on each seed' \
 'recording:Read a recording of what real iCloud did, written by Sync Bench'\''s probe' \
 'mcp:Serve every command as an MCP tool on stdin and stdout' \
 'help:Print this message or the help of the given subcommand(s)' \
@@ -312,6 +329,7 @@ _sync-bench__subcmd__help_commands() {
 'lint:Fail on SwiftData models and Core Data model files that CloudKit sync refuses' \
 'doctor:Fail when an Xcode project'\''s setup is missing something iCloud sync needs' \
 'explain:Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it' \
+'lab:Run the simulated iCloud'\''s failure catalogue and the app'\''s own cases through the Swift package'\''s tests, and say which held on each seed' \
 'recording:Read a recording of what real iCloud did, written by Sync Bench'\''s probe' \
 'mcp:Serve every command as an MCP tool on stdin and stdout' \
 'help:Print this message or the help of the given subcommand(s)' \
@@ -337,6 +355,11 @@ _sync-bench__subcmd__help__subcmd__help_commands() {
 _sync-bench__subcmd__help__subcmd__init_commands() {
     local commands; commands=()
     _describe -t commands 'sync-bench help init commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__lab_commands] )) ||
+_sync-bench__subcmd__help__subcmd__lab_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help lab commands' commands "$@"
 }
 (( $+functions[_sync-bench__subcmd__help__subcmd__lint_commands] )) ||
 _sync-bench__subcmd__help__subcmd__lint_commands() {
@@ -382,6 +405,11 @@ _sync-bench__subcmd__help__subcmd__schema__subcmd__plan_commands() {
 _sync-bench__subcmd__init_commands() {
     local commands; commands=()
     _describe -t commands 'sync-bench init commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__lab_commands] )) ||
+_sync-bench__subcmd__lab_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench lab commands' commands "$@"
 }
 (( $+functions[_sync-bench__subcmd__lint_commands] )) ||
 _sync-bench__subcmd__lint_commands() {

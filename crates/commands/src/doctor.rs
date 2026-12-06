@@ -4,7 +4,8 @@ use sync_bench_kit::{Error, Report};
 
 #[derive(Debug, Clone)]
 pub struct Doctor {
-    /// The folder holding the app's `.xcodeproj`, or the `.xcodeproj` itself.
+    /// The folder holding the app's `.xcodeproj`, XcodeGen `project.yml` or Tuist `Project.swift`,
+    /// or that file itself.
     pub path: PathBuf,
 }
 
@@ -65,6 +66,26 @@ mod tests {
             ExitCode::Findings,
             expect_file!["../../project-doctor/fixtures/no-icloud.doctor.txt"],
             expect_file!["../../project-doctor/fixtures/no-icloud.doctor.json"],
+        );
+    }
+
+    #[test]
+    fn an_xcodegen_spec_is_read_over_the_project_generated_beside_it() {
+        assert_golden(
+            "xcodegen",
+            ExitCode::Findings,
+            expect_file!["../../project-doctor/fixtures/xcodegen.doctor.txt"],
+            expect_file!["../../project-doctor/fixtures/xcodegen.doctor.json"],
+        );
+    }
+
+    #[test]
+    fn a_tuist_manifest_set_up_for_sync_passes() {
+        assert_golden(
+            "tuist",
+            ExitCode::Clean,
+            expect_file!["../../project-doctor/fixtures/tuist.doctor.txt"],
+            expect_file!["../../project-doctor/fixtures/tuist.doctor.json"],
         );
     }
 

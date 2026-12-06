@@ -1,0 +1,102 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		PROJECT /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = PROJECT_CONFIGS;
+			targets = (
+				NOTES_TARGET,
+				WIDGETS_TARGET,
+			);
+		};
+		PROJECT_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				PROJECT_DEBUG,
+				PROJECT_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		PROJECT_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		PROJECT_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = iphoneos;
+			};
+			name = Release;
+		};
+		NOTES_TARGET /* Notes */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = NOTES_CONFIGS;
+			name = Notes;
+			productType = "com.apple.product-type.application";
+		};
+		NOTES_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				NOTES_DEBUG,
+				NOTES_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		NOTES_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Notes/NotesDebug.entitlements;
+				INFOPLIST_FILE = Notes/Info.plist;
+				NOTES_CONTAINER = iCloud.dev.example.notes.dev;
+			};
+			name = Debug;
+		};
+		NOTES_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/Notes/Notes.entitlements";
+				INFOPLIST_FILE = Notes/Info.plist;
+				NOTES_CONTAINER = iCloud.dev.example.notes;
+			};
+			name = Release;
+		};
+		WIDGETS_TARGET /* Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = WIDGETS_CONFIGS;
+			name = Widgets;
+			productType = "com.apple.product-type.app-extension";
+		};
+		WIDGETS_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				WIDGETS_DEBUG,
+				WIDGETS_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		WIDGETS_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+			};
+			name = Debug;
+		};
+		WIDGETS_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+			};
+			name = Release;
+		};
+	};
+	rootObject = PROJECT;
+}

@@ -106,6 +106,48 @@ fn entitlements_nested_too_deep_could_not_check() {
 }
 
 #[test]
+fn an_xcodegen_spec_whose_aliases_multiply_could_not_check() {
+    let folder = scratch("yaml-aliases");
+    let mut spec = String::from("a: &a [x, x, x, x, x, x, x, x, x, x]\n");
+    for level in b'b'..=b'j' {
+        let previous = char::from(level - 1);
+        let level = char::from(level);
+        spec.push_str(&format!(
+            "{level}: &{level} [*{previous}, *{previous}, *{previous}, *{previous}, *{previous}, *{previous}, *{previous}, *{previous}, *{previous}, *{previous}]\n"
+        ));
+    }
+    spec.push_str("targets:\n  Notes:\n    settings: *j\n");
+    fs::write(folder.join("app/project.yml"), spec).ok();
+
+    assert_eq!(
+        error_code(&folder.join("app")),
+        ErrorCode::DoctorProjectInvalid
+    );
+    fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
+fn a_tuist_manifest_nested_too_deep_could_not_check() {
+    let folder = scratch("deep-manifest");
+    let depth = 200_000;
+    fs::write(
+        folder.join("app/Project.swift"),
+        format!(
+            "let project = Project(name: \"Notes\", targets: {}{})\n",
+            "[".repeat(depth),
+            "]".repeat(depth)
+        ),
+    )
+    .ok();
+
+    assert_eq!(
+        error_code(&folder.join("app")),
+        ErrorCode::DoctorProjectInvalid
+    );
+    fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
 fn a_project_nested_too_deep_could_not_check() {
     let folder = scratch("deep-project");
     let depth = 200_000;

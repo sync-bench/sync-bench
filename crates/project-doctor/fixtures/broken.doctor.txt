@@ -1,48 +1,48 @@
 Found 8 problems in the iCloud setup of 2 targets.
 
-error[doctor.cloudkit-missing]: Notes: `Notes/Notes.entitlements` turns on iCloud without CloudKit.
+error[doctor.cloudkit-missing]: Notes/Notes.entitlements: Notes: the entitlements turn on iCloud without CloudKit.
   Every CloudKit call fails for a missing entitlement, so nothing syncs.
   Fix: Tick CloudKit under iCloud in the target's Signing & Capabilities.
   Apple calls this: iCloud Services Entitlement
   More: https://syncbench.dev/rules/doctor-cloudkit-missing
 
-error[doctor.container-malformed]: Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID.
+error[doctor.container-malformed]: Notes/Notes.entitlements: Notes: the entitlements name the container `dev.example.journal`, which isn't a container ID.
   CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.
   Fix: Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.
   Apple calls this: iCloud Container Identifiers Entitlement
   More: https://syncbench.dev/rules/doctor-container-malformed
 
-error[doctor.push-missing]: Notes: `Notes/Notes.entitlements` has no `aps-environment` entitlement.
+error[doctor.push-missing]: Notes/Notes.entitlements: Notes: the entitlements have no `aps-environment` key.
   CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.
   Fix: Add the Push Notifications capability to the target.
   Apple calls this: APS Environment Entitlement
   More: https://syncbench.dev/rules/doctor-push-missing
 
-error[doctor.background-mode-missing]: Notes: the app's background modes don't include `remote-notification`.
+error[doctor.background-mode-missing]: Notes/Info.plist: Notes: the app's background modes don't include `remote-notification`.
   A change from another device can't wake the app, so it shows up only after the app is next opened.
   Fix: Tick Remote notifications under Background Modes in the target's Signing & Capabilities.
   Apple calls this: UIBackgroundModes
   More: https://syncbench.dev/rules/doctor-background-mode-missing
 
-error[doctor.container-unlisted]: Notes: the Info.plist names the container `iCloud.dev.example.archive`, which `Notes/Notes.entitlements` doesn't list.
+error[doctor.container-unlisted]: Notes/Info.plist: Notes: the Info.plist names the container `iCloud.dev.example.archive`, which `Notes/Notes.entitlements` doesn't list.
   Opening a container the app isn't entitled to fails, so nothing syncs.
   Fix: Add `iCloud.dev.example.archive` to the target's iCloud containers, or name one `Notes/Notes.entitlements` lists.
   Apple calls this: iCloud Container Identifiers Entitlement
   More: https://syncbench.dev/rules/doctor-container-unlisted
 
-error[build.icloud-environment-not-production]: Notes: The build's iCloud environment entitlement is `Development`, not `Production`.
+error[build.icloud-environment-not-production]: Notes/Notes.entitlements: Notes: The build's iCloud environment entitlement is `Development`, not `Production`.
   App Store Connect refuses the upload, and a Mac build shipped outside the store syncs with Development, apart from every user on Production.
   Fix: Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, or export the archive with `iCloudContainerEnvironment` set to `Production`.
   Apple calls this: iCloud Container Environment
   More: https://syncbench.dev/rules/build-icloud-environment-not-production
 
-error[doctor.container-missing]: NotesMac: `NotesMac/NotesMac.entitlements` names no iCloud container.
+error[doctor.container-missing]: NotesMac/NotesMac.entitlements: NotesMac: the entitlements name no iCloud container.
   The app has no container to sync with, so every CloudKit call fails.
   Fix: Pick or add a container under iCloud in the target's Signing & Capabilities.
   Apple calls this: iCloud Container Identifiers Entitlement
   More: https://syncbench.dev/rules/doctor-container-missing
 
-note[build.icloud-environment-unset]: NotesMac: The build doesn't name its iCloud environment.
+note[build.icloud-environment-unset]: NotesMac/NotesMac.entitlements: NotesMac: The build doesn't name its iCloud environment.
   Its signing decides instead: Production when signed for distribution, Development otherwise.
   Fix: Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, so the build says which environment it syncs with.
   Apple calls this: iCloud Container Environment

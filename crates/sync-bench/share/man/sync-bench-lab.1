@@ -1,0 +1,33 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-lab 1  "sync-bench 0.1.4" 
+.SH NAME
+sync\-bench\-lab \- Run the simulated iCloud\*(Aqs failure catalogue and the app\*(Aqs own cases through the Swift package\*(Aqs tests, and say which held on each seed
+.SH SYNOPSIS
+\fBsync\-bench lab\fR [\fB\-\-scheme\fR] [\fB\-\-destination\fR] [\fB\-\-case\fR] [\fB\-\-seed\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIPATH\fR] 
+.SH DESCRIPTION
+Run the simulated iCloud\*(Aqs failure catalogue and the app\*(Aqs own cases through the Swift package\*(Aqs tests, and say which held on each seed
+.SH OPTIONS
+.TP
+\fB\-\-scheme\fR \fI<SCHEME>\fR
+Run the tests in an Xcode project with `xcodebuild test` and this scheme, rather than a Swift package\*(Aqs with `swift test`
+.TP
+\fB\-\-destination\fR \fI<SPECIFIER>\fR
+Where `xcodebuild` runs the tests, as its `\-destination` takes it, like \*(Aqplatform=iOS Simulator,name=iPhone 17\*(Aq. Needed for an iOS scheme
+.TP
+\fB\-\-case\fR \fI<NAME>\fR
+Run only the case with this name, as a failure\*(Aqs replay command names it
+.TP
+\fB\-\-seed\fR \fI<SEED>\fR
+Run every case on this seed only, instead of seeds drawn fresh
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+[\fIPATH\fR] [default: .]
+The Swift package whose tests run the catalogue with SyncBenchLab, run with `swift test`. With `\-\-scheme`, the Xcode project or workspace, or the folder holding one, run with `xcodebuild test`
+.SH VERSION
+v0.1.4

@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use cktool::Cktool;
 use commands::{
-    AppSchema, ContainerCheck, Doctor, Explain, Init, Lint, RecordingSummarize, SchemaCheck,
-    SchemaPlan,
+    AppSchema, ContainerCheck, Doctor, Explain, Init, LabRun, Lint, RecordingSummarize,
+    SchemaCheck, SchemaPlan, Tests,
 };
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
@@ -59,8 +59,9 @@ pub struct LintArgs {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct DoctorArgs {
-    /// The folder holding the app's .xcodeproj, or the .xcodeproj itself. Each target's Release
-    /// configuration is checked, and Swift files beside it are searched for container IDs.
+    /// The folder holding the app's .xcodeproj, XcodeGen project.yml or Tuist Project.swift, or
+    /// that file itself. Each target's Release configuration is checked, and Swift files beside it
+    /// are searched for container IDs.
     pub path: PathBuf,
 }
 
@@ -87,6 +88,23 @@ pub struct ExplainArgs {
 pub struct RecordingSummarizeArgs {
     /// The .jsonl file Sync Bench's probe wrote, one event per line.
     pub file: PathBuf,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct LabArgs {
+    /// The Swift package whose tests run the catalogue with SyncBenchLab, run with `swift test`. With
+    /// `scheme`, the Xcode project or workspace, or the folder holding one, run with
+    /// `xcodebuild test`.
+    pub path: PathBuf,
+    /// Run the tests in an Xcode project with `xcodebuild test` and this scheme.
+    pub scheme: Option<String>,
+    /// Where `xcodebuild` runs the tests, as its `-destination` takes it, like
+    /// 'platform=iOS Simulator,name=iPhone 17'. Needed for an iOS scheme; ignored without `scheme`.
+    pub destination: Option<String>,
+    /// Run only the case with this name, as a failure's replay command names it.
+    pub case: Option<String>,
+    /// Run every case on this seed only, instead of seeds drawn fresh.
+    pub seed: Option<u64>,
 }
 
 const SCHEMA_PLAN_USAGE: &str =
@@ -177,6 +195,30 @@ impl SyncBench {
             }
             Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_json())]),
         }
+    }
+
+    #[tool(
+        description = "Run the simulated iCloud's failure catalogue, and the app's own cases, through a Swift package's tests with `swift test`, or an Xcode project's with `xcodebuild test` when `scheme` is given, and say which cases held on which seeds. Each failure says what must hold, what was seen instead, and the command that replays it; pass its `case` and `seed` to run only that again. Takes minutes, as a test run does. Returns the same JSON as `sync-bench lab --json`."
+    )]
+    fn lab(&self, Parameters(args): Parameters<LabArgs>) -> Result<CallToolResult, ErrorData> {
+        let tests = match args.scheme {
+            Some(scheme) => Tests::Xcode {
+                scheme,
+                destination: args.destination,
+            },
+            None => Tests::SwiftPackage,
+        };
+        let test = LabRun {
+            path: inside_working_folder(args.path)?,
+            tests,
+            case: args.case,
+            seed: args.seed,
+        };
+
+        Ok(match commands::lab(&test) {
+            Ok(report) => CallToolResult::success(vec![ContentBlock::text(report.to_json())]),
+            Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_json())]),
+        })
     }
 
     #[tool(

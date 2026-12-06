@@ -156,7 +156,7 @@
       "flags": [
         {
           "flag": "<PATH>",
-          "help": "The folder holding the app's .xcodeproj, or the .xcodeproj itself. Each target's Release configuration is checked, and Swift files beside it are searched for container IDs",
+          "help": "The folder holding the app's .xcodeproj, XcodeGen project.yml or Tuist Project.swift, or that file itself. Each target's Release configuration is checked, and Swift files beside it are searched for container IDs",
           "value": null
         },
         {
@@ -205,6 +205,43 @@
         }
       ],
       "mcpTool": "recording_summarize"
+    },
+    {
+      "about": "Run the simulated iCloud's failure catalogue and the app's own cases through the Swift package's tests, and say which held on each seed",
+      "command": "sync-bench lab",
+      "flags": [
+        {
+          "flag": "<PATH>",
+          "help": "The Swift package whose tests run the catalogue with SyncBenchLab, run with `swift test`. With `--scheme`, the Xcode project or workspace, or the folder holding one, run with `xcodebuild test`",
+          "value": null
+        },
+        {
+          "flag": "--scheme",
+          "help": "Run the tests in an Xcode project with `xcodebuild test` and this scheme, rather than a Swift package's with `swift test`",
+          "value": "SCHEME"
+        },
+        {
+          "flag": "--destination",
+          "help": "Where `xcodebuild` runs the tests, as its `-destination` takes it, like 'platform=iOS Simulator,name=iPhone 17'. Needed for an iOS scheme",
+          "value": "SPECIFIER"
+        },
+        {
+          "flag": "--case",
+          "help": "Run only the case with this name, as a failure's replay command names it",
+          "value": "NAME"
+        },
+        {
+          "flag": "--seed",
+          "help": "Run every case on this seed only, instead of seeds drawn fresh",
+          "value": "SEED"
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        }
+      ],
+      "mcpTool": "lab"
     },
     {
       "about": "Serve every command as an MCP tool on stdin and stdout",

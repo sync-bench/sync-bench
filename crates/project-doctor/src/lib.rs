@@ -1,11 +1,14 @@
-//! Reads an Xcode project and checks what iCloud sync needs from its setup: the iCloud entitlement
-//! with CloudKit and a container, push, the remote-notification background mode on iOS, container
-//! IDs in code that the entitlements list, and the iCloud environment a Release build is signed
-//! for. Only targets whose Release entitlements turn on iCloud are checked, so a widget or a debug
-//! build without it is left alone.
+//! Reads an Xcode project, or the XcodeGen or Tuist spec it's generated from, and checks what
+//! iCloud sync needs from its setup: the iCloud entitlement with CloudKit and a container, push,
+//! the remote-notification background mode on iOS, container IDs in code that the entitlements
+//! list, and the iCloud environment a Release build is signed for. Only targets whose Release
+//! entitlements turn on iCloud are checked, so a widget or a debug build without it is left alone.
 
 mod project;
 mod source;
+mod swift;
+mod tuist;
+mod xcodegen;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -14,7 +17,7 @@ use plist::Value;
 use sync_bench_kit::rules::{self, Rule};
 use sync_bench_kit::{Error, ErrorCode, Finding, Location, Report, Severity, files, ids};
 
-use project::Target;
+use project::{IOS_SDK, Target};
 use source::{display, is_container_id};
 
 const SERVICES_KEY: &str = "com.apple.developer.icloud-services";
@@ -37,7 +40,7 @@ struct Entitlements {
     environment: Option<String>,
 }
 
-/// Checks every Xcode project under `path`, or the `.xcodeproj` it names.
+/// Checks every Xcode project, XcodeGen spec and Tuist manifest under `path`, or the one it names.
 pub fn doctor(path: &Path) -> Result<Report, Error> {
     let sources = source::find(path)?;
 
@@ -57,7 +60,7 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
         for target in project::targets(project)? {
             checked += 1;
             if let Some(file) = target.path_setting("CODE_SIGN_ENTITLEMENTS") {
-                entitled_files.push((target.name.clone(), display(path, &file)));
+                entitled_files.push((target.name.clone(), file));
             }
             if let Some(entitlements) = icloud_entitlements(&target)? {
                 icloud_targets.push((target, entitlements));
@@ -66,7 +69,7 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
     }
 
     if icloud_targets.is_empty() {
-        let findings = vec![icloud_missing(&entitled_files)];
+        let findings = vec![icloud_missing(path, &entitled_files)];
         return Ok(Report {
             summary: summary(checked, &findings),
             findings,
@@ -88,9 +91,8 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
         for named in source::named_containers(file)? {
             if !entitled.contains(named.id.as_str()) {
                 let location = Location {
-                    shown: display(path, &named.file),
-                    path: named.file.clone(),
                     line: Some(named.line),
+                    ..at(path, &named.file)
                 };
                 findings.push(code_container_unlisted(location, &named.id, &entitled));
             }
@@ -111,8 +113,7 @@ pub struct IcloudIds {
     pub teams: BTreeSet<String>,
 }
 
-/// Reads the iCloud containers and teams of every Xcode project under `path`, or the `.xcodeproj`
-/// it names.
+/// Reads the iCloud containers and teams of every project under `path`, as [`doctor`] finds them.
 pub fn icloud_ids(path: &Path) -> Result<IcloudIds, Error> {
     let sources = source::find(path)?;
     let mut ids = IcloudIds::default();
@@ -130,11 +131,19 @@ pub fn icloud_ids(path: &Path) -> Result<IcloudIds, Error> {
 }
 
 fn icloud_entitlements(target: &Target) -> Result<Option<Entitlements>, Error> {
-    let Some(file) = target.path_setting("CODE_SIGN_ENTITLEMENTS") else {
-        return Ok(None);
+    let named_file = target.path_setting("CODE_SIGN_ENTITLEMENTS");
+    let (file, entitlements) = match (&target.entitlements, named_file) {
+        (Some(written), file) => (
+            file.unwrap_or_else(|| target.defined_in.clone()),
+            written.clone(),
+        ),
+        (None, Some(file)) => {
+            let entitlements = read_plist(&file)?;
+            (file, entitlements)
+        }
+        (None, None) => return Ok(None),
     };
 
-    let entitlements = read_plist(&file)?;
     let uses_icloud =
         entitlements.contains_key(SERVICES_KEY) || entitlements.contains_key(CONTAINERS_KEY);
 
@@ -162,6 +171,7 @@ fn target_findings(
     entitlements: &Entitlements,
 ) -> Result<Vec<Finding>, Error> {
     let file = display(root, &entitlements.file);
+    let in_entitlements = || at(root, &entitlements.file);
     let mut findings = Vec::new();
 
     let has_cloudkit = entitlements
@@ -169,43 +179,46 @@ fn target_findings(
         .iter()
         .any(|service| service == "CloudKit");
     if !has_cloudkit {
-        findings.push(cloudkit_missing(&target.name, &file));
+        findings.push(cloudkit_missing(&target.name, in_entitlements()));
     }
 
     if entitlements.containers.is_empty() {
-        findings.push(container_missing(&target.name, &file));
+        findings.push(container_missing(&target.name, in_entitlements()));
     }
 
     for id in &entitlements.containers {
         if !ids::is_container_id(id) {
-            findings.push(container_malformed(&target.name, id, &file));
+            findings.push(container_malformed(&target.name, id, in_entitlements()));
         }
     }
 
     if !entitlements.has_push {
-        findings.push(push_missing(&target.name, &file));
+        findings.push(push_missing(&target.name, in_entitlements()));
     }
 
-    let info = match target.path_setting("INFOPLIST_FILE") {
-        Some(info_file) => Some(read_plist(&info_file)?),
-        None => None,
+    // Info.plist keys written in a spec or as build settings live in the file defining the target.
+    let (info, info_file) = match (&target.info, target.path_setting("INFOPLIST_FILE")) {
+        (Some(written), _) => (Some(written.clone()), target.defined_in.clone()),
+        (None, Some(info_file)) => (Some(read_plist(&info_file)?), info_file),
+        (None, None) => (None, target.defined_in.clone()),
     };
+    let in_info = || at(root, &info_file);
 
     let mut background_modes = target.list_setting("INFOPLIST_KEY_UIBackgroundModes");
     if let Some(info) = &info {
         background_modes.extend(strings(info.get("UIBackgroundModes")));
     }
 
-    let builds_for_ios = target.setting("SDKROOT").as_deref() == Some("iphoneos")
+    let builds_for_ios = target.setting("SDKROOT").as_deref() == Some(IOS_SDK)
         || target
             .list_setting("SUPPORTED_PLATFORMS")
             .iter()
-            .any(|platform| platform == "iphoneos");
+            .any(|platform| platform == IOS_SDK);
     let wakes_for_pushes = background_modes
         .iter()
         .any(|mode| mode == REMOTE_NOTIFICATION);
     if builds_for_ios && !wakes_for_pushes {
-        findings.push(background_mode_missing(&target.name));
+        findings.push(background_mode_missing(&target.name, in_info()));
     }
 
     if let Some(info) = &info {
@@ -217,7 +230,7 @@ fn target_findings(
             let is_unlisted = is_container_id(&id) && !entitlements.containers.contains(&id);
 
             if is_unlisted {
-                findings.push(info_container_unlisted(&target.name, &id, &file));
+                findings.push(info_container_unlisted(&target.name, &id, &file, in_info()));
             }
         }
     }
@@ -227,6 +240,7 @@ fn target_findings(
     });
     for mut finding in environment.findings {
         finding.what = format!("{}: {}", target.name, finding.what);
+        finding.location = Some(in_entitlements());
         findings.push(finding);
     }
 
@@ -296,12 +310,22 @@ fn plural(count: usize, noun: &str) -> String {
     }
 }
 
+/// The file a finding is about, with no line: these files are read as keys and values, not lines.
+fn at(root: &Path, file: &Path) -> Location {
+    Location {
+        shown: display(root, file),
+        path: file.to_owned(),
+        line: None,
+    }
+}
+
 fn error(
     rule: &'static Rule,
     what: String,
     breaks: &str,
     fix: String,
     term: &'static str,
+    location: Option<Location>,
 ) -> Finding {
     Finding {
         code: rule.code,
@@ -310,23 +334,29 @@ fn error(
         breaks: breaks.into(),
         fix,
         apple_term: Some(term),
-        location: None,
+        location,
     }
 }
 
 /// Names the entitlements files the Release configurations use, since that's where iCloud goes
 /// when a generator like XcodeGen or Tuist writes the project and Xcode's checkbox won't stick.
-fn icloud_missing(entitled_files: &[(String, String)]) -> Finding {
-    let what = match entitled_files {
-        [] => {
+/// A lone file is the finding's location; several have no one place to point.
+fn icloud_missing(root: &Path, entitled_files: &[(String, PathBuf)]) -> Finding {
+    let (what, location) = match entitled_files {
+        [] => (
             "No target's Release configuration names an entitlements file, so none turns on iCloud."
-                .to_owned()
-        }
+                .to_owned(),
+            None,
+        ),
+        [(target, file)] => (
+            format!("{target}'s Release entitlements have no iCloud keys, so no target turns on iCloud."),
+            Some(at(root, file)),
+        ),
         files => {
             let named: Vec<String> = files
                 .iter()
                 .take(3)
-                .map(|(target, file)| format!("`{file}` ({target})"))
+                .map(|(target, file)| format!("`{}` ({target})", display(root, file)))
                 .collect();
             let more = files.len().saturating_sub(3);
             let more = if more > 0 {
@@ -334,11 +364,11 @@ fn icloud_missing(entitled_files: &[(String, String)]) -> Finding {
             } else {
                 String::new()
             };
-            format!(
-                "No target's Release entitlements turn on iCloud: {}{more} {} no iCloud keys.",
+            let what = format!(
+                "No target's Release entitlements turn on iCloud: {}{more} have no iCloud keys.",
                 named.join(", "),
-                if files.len() == 1 { "has" } else { "have" }
-            )
+            );
+            (what, None)
         }
     };
 
@@ -348,53 +378,58 @@ fn icloud_missing(entitled_files: &[(String, String)]) -> Finding {
         "The app has no iCloud container, so nothing it saves leaves the device.",
         "Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.".into(),
         CAPABILITIES_TERM,
+        location,
     )
 }
 
-fn cloudkit_missing(target: &str, file: &str) -> Finding {
+fn cloudkit_missing(target: &str, entitlements: Location) -> Finding {
     error(
         &rules::CLOUDKIT_MISSING,
-        format!("{target}: `{file}` turns on iCloud without CloudKit."),
+        format!("{target}: the entitlements turn on iCloud without CloudKit."),
         "Every CloudKit call fails for a missing entitlement, so nothing syncs.",
         "Tick CloudKit under iCloud in the target's Signing & Capabilities.".into(),
         "iCloud Services Entitlement",
+        Some(entitlements),
     )
 }
 
-fn container_missing(target: &str, file: &str) -> Finding {
+fn container_missing(target: &str, entitlements: Location) -> Finding {
     error(
         &rules::CONTAINER_MISSING,
-        format!("{target}: `{file}` names no iCloud container."),
+        format!("{target}: the entitlements name no iCloud container."),
         "The app has no container to sync with, so every CloudKit call fails.",
         "Pick or add a container under iCloud in the target's Signing & Capabilities.".into(),
         CONTAINERS_TERM,
+        Some(entitlements),
     )
 }
 
 /// The ID is shown escaped, so a newline in it reads as `\n` rather than breaking the report's line.
-fn container_malformed(target: &str, id: &str, file: &str) -> Finding {
+fn container_malformed(target: &str, id: &str, entitlements: Location) -> Finding {
     let shown = id.escape_debug();
 
     error(
         &rules::CONTAINER_MALFORMED,
-        format!("{target}: `{file}` names the container `{shown}`, which isn't a container ID."),
+        format!("{target}: the entitlements name the container `{shown}`, which isn't a container ID."),
         "CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.",
         "Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.".into(),
         CONTAINERS_TERM,
+        Some(entitlements),
     )
 }
 
-fn push_missing(target: &str, file: &str) -> Finding {
+fn push_missing(target: &str, entitlements: Location) -> Finding {
     error(
         &rules::PUSH_MISSING,
-        format!("{target}: `{file}` has no `aps-environment` entitlement."),
+        format!("{target}: the entitlements have no `aps-environment` key."),
         "CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.",
         "Add the Push Notifications capability to the target.".into(),
         "APS Environment Entitlement",
+        Some(entitlements),
     )
 }
 
-fn background_mode_missing(target: &str) -> Finding {
+fn background_mode_missing(target: &str, info: Location) -> Finding {
     error(
         &rules::BACKGROUND_MODE_MISSING,
         format!("{target}: the app's background modes don't include `{REMOTE_NOTIFICATION}`."),
@@ -402,18 +437,22 @@ fn background_mode_missing(target: &str) -> Finding {
         "Tick Remote notifications under Background Modes in the target's Signing & Capabilities."
             .into(),
         "UIBackgroundModes",
+        Some(info),
     )
 }
 
-fn info_container_unlisted(target: &str, id: &str, file: &str) -> Finding {
+fn info_container_unlisted(target: &str, id: &str, entitlements: &str, info: Location) -> Finding {
     error(
         &rules::CONTAINER_UNLISTED,
         format!(
-            "{target}: the Info.plist names the container `{id}`, which `{file}` doesn't list."
+            "{target}: the Info.plist names the container `{id}`, which `{entitlements}` doesn't list."
         ),
         "Opening a container the app isn't entitled to fails, so nothing syncs.",
-        format!("Add `{id}` to the target's iCloud containers, or name one `{file}` lists."),
+        format!(
+            "Add `{id}` to the target's iCloud containers, or name one `{entitlements}` lists."
+        ),
         CONTAINERS_TERM,
+        Some(info),
     )
 }
 
@@ -424,16 +463,12 @@ fn code_container_unlisted(location: Location, id: &str, entitled: &BTreeSet<&st
         .collect::<Vec<_>>()
         .join(", ");
 
-    let finding = error(
+    error(
         &rules::CONTAINER_UNLISTED,
         format!("the code names the container `{id}`, which no target's entitlements list."),
         "Opening a container the app isn't entitled to fails, so nothing syncs.",
         format!("Add `{id}` to the app target's iCloud containers, or use one it lists: {listed}."),
         CONTAINERS_TERM,
-    );
-
-    Finding {
-        location: Some(location),
-        ..finding
-    }
+        Some(location),
+    )
 }

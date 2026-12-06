@@ -16,6 +16,10 @@ pub const TOKEN_VARIABLE: &str = "SYNC_BENCH_CKTOOL_TOKEN";
 /// than as `--token`, since any user on the machine can read another's arguments with `ps`.
 const CKTOOL_TOKEN_VARIABLE: &str = "CLOUDKIT_MANAGEMENT_TOKEN";
 
+/// `cktool` ships only with Xcode, so off a Mac nothing is spawned. On Linux a missing `xcrun` can
+/// come back as a bare non-zero exit rather than not-found, and so be blamed on CloudKit.
+const HAS_CKTOOL: bool = cfg!(target_os = "macos");
+
 /// Every subcommand this crate can run. Each one only reads; `cktool`'s writes have no variant,
 /// so one can't be spelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +84,10 @@ impl Cktool {
 
     fn run(&self, subcommand: Subcommand, environment: Environment) -> Result<String, Error> {
         let subject = self.subject(environment);
+
+        if !HAS_CKTOOL {
+            return Err(Error::new(ErrorCode::CktoolMissing, subject));
+        }
 
         let output = self
             .command(subcommand, environment)
@@ -234,6 +242,17 @@ mod tests {
                 "{stderr}"
             );
         }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn off_a_mac_the_container_check_says_cktool_needs_one() {
+        let error = with_token().schema(Environment::Production).err();
+
+        assert_eq!(
+            error.map(|error| error.code),
+            Some(ErrorCode::CktoolMissing)
+        );
     }
 
     /// Reads the probe's real container. Runs only with `SYNC_BENCH_LIVE=1` and the probe's team

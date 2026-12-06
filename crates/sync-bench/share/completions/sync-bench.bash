@@ -28,6 +28,9 @@ _sync__bench() {
             sync__bench,init)
                 cmd="sync__bench__subcmd__init"
                 ;;
+            sync__bench,lab)
+                cmd="sync__bench__subcmd__lab"
+                ;;
             sync__bench,lint)
                 cmd="sync__bench__subcmd__lint"
                 ;;
@@ -51,6 +54,9 @@ _sync__bench() {
                 ;;
             sync__bench__subcmd__help,init)
                 cmd="sync__bench__subcmd__help__subcmd__init"
+                ;;
+            sync__bench__subcmd__help,lab)
+                cmd="sync__bench__subcmd__help__subcmd__lab"
                 ;;
             sync__bench__subcmd__help,lint)
                 cmd="sync__bench__subcmd__help__subcmd__lint"
@@ -110,7 +116,7 @@ _sync__bench() {
 
     case "${cmd}" in
         sync__bench)
-            opts="-h -V --help --version init schema lint doctor explain recording mcp help"
+            opts="-h -V --help --version init schema lint doctor explain lab recording mcp help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -156,7 +162,7 @@ _sync__bench() {
             return 0
             ;;
         sync__subcmd__bench__subcmd__help)
-            opts="init schema lint doctor explain recording mcp help"
+            opts="init schema lint doctor explain lab recording mcp help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -212,6 +218,20 @@ _sync__bench() {
             return 0
             ;;
         sync__subcmd__bench__subcmd__help__subcmd__init)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sync__subcmd__bench__subcmd__help__subcmd__lab)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -330,6 +350,36 @@ _sync__bench() {
                 return 0
             fi
             case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sync__subcmd__bench__subcmd__lab)
+            opts="-h --scheme --destination --case --seed --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --scheme)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --destination)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --case)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --seed)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 *)
                     COMPREPLY=()
                     ;;

@@ -1,6 +1,9 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use sync_bench_kit::{Error, ErrorCode, files};
+
+use crate::project::Project;
 
 /// Build output and dependencies hold other people's projects and code. Test targets, named
 /// `…Tests` by Xcode's convention, never ship.
@@ -8,9 +11,12 @@ const SKIPPED_FOLDERS: &[&str] = &["DerivedData", "Pods", "Carthage", "build", "
 
 const CONTAINER_PREFIX: &str = "iCloud.";
 
+const XCODEGEN_SPECS: &[&str] = &["project.yml", "project.yaml"];
+const TUIST_MANIFEST: &str = "Project.swift";
+
 #[derive(Debug, Default)]
 pub(crate) struct Sources {
-    pub(crate) projects: Vec<PathBuf>,
+    pub(crate) projects: Vec<Project>,
     pub(crate) swift: Vec<PathBuf>,
 }
 
@@ -26,6 +32,7 @@ pub(crate) fn find(path: &Path) -> Result<Sources, Error> {
     let mut sources = Sources::default();
 
     collect(path, &mut sources)?;
+    skip_generated(&mut sources.projects);
 
     sources.projects.sort();
     sources.swift.sort();
@@ -33,9 +40,40 @@ pub(crate) fn find(path: &Path) -> Result<Sources, Error> {
     Ok(sources)
 }
 
+/// XcodeGen and Tuist write the `.xcodeproj` beside their spec, so where both are present the spec
+/// is the source and the project, possibly stale, is left out.
+fn skip_generated(projects: &mut Vec<Project>) {
+    let spec_folders: BTreeSet<PathBuf> = projects
+        .iter()
+        .filter(|project| !matches!(project, Project::Xcode(_)))
+        .filter_map(|spec| spec.path().parent().map(Path::to_owned))
+        .collect();
+
+    projects.retain(|project| {
+        let is_generated = matches!(project, Project::Xcode(path)
+            if path.parent().is_some_and(|folder| spec_folders.contains(folder)));
+        !is_generated
+    });
+}
+
 fn collect(path: &Path, sources: &mut Sources) -> Result<(), Error> {
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    let is_file = path.is_file();
+
+    if is_file && XCODEGEN_SPECS.contains(&file_name) {
+        sources.projects.push(Project::XcodeGen(path.to_owned()));
+        return Ok(());
+    }
+    if is_file && file_name == TUIST_MANIFEST {
+        sources.projects.push(Project::Tuist(path.to_owned()));
+        return Ok(());
+    }
+
     match path.extension().and_then(|extension| extension.to_str()) {
-        Some("xcodeproj") => sources.projects.push(path.to_owned()),
+        Some("xcodeproj") => sources.projects.push(Project::Xcode(path.to_owned())),
         Some("swift") => sources.swift.push(path.to_owned()),
         _ if path.is_dir() => {
             for child in children(path)? {

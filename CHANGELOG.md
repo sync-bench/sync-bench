@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.4 · 2026-12-06
+
+Doctor reads XcodeGen and Tuist projects, and the pull request shows each finding on the file it's about.
+
+- **Doctor reads XcodeGen and Tuist projects.** It reads `project.yml` or `Project.swift` without generating the Xcode project, so the Action runs doctor on them instead of skipping it.
+- **Findings land on their file.** A pull request annotation is titled with what's wrong, like "No target turns on iCloud", and doctor's findings point at the entitlements, Info.plist or spec they're about.
+- **The job summary links each finding** to its rule page and to its line in the pull request.
+- **A field only Production has no longer fails a build.** Production keeps the field, so `schema check` gives a note. `schema plan` still makes it an error, because the deploy would fail.
+- **Linux on arm64.** The Action and Homebrew install on arm runners.
+
+<!-- more -->
+
+### The lab, early
+
+- **`sync-bench lab` runs a catalogue of iCloud sync failures against an app's own sync code** on the simulated iCloud, with `swift test` or `xcodebuild test`, and prints the command that replays any failure. It needs the Swift package that ships with each release. The simulated iCloud isn't checked against recordings of real iCloud yet, so treat a pass as a good sign, not proof.
+
+### Fixed
+
+- **Off a Mac, the schema check says it needs cktool**, which only runs on macOS, instead of blaming CloudKit.
+
 ## 0.1.3 · 2026-12-06
 
 The Action's log reads as one report, and a repository can't turn the tools against the machine running them.

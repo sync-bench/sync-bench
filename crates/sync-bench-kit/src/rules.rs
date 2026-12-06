@@ -315,7 +315,7 @@ pub const ICLOUD_MISSING: Rule = Rule {
     </array>
 </dict>
 "#,
-    finding: "error[doctor.icloud-missing]: No target's Release entitlements turn on iCloud: `App/App.entitlements` (App) has no iCloud keys.
+    finding: "error[doctor.icloud-missing]: App/App.entitlements: App's Release entitlements have no iCloud keys, so no target turns on iCloud.
   The app has no iCloud container, so nothing it saves leaves the device.
   Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.
   Apple calls this: Configuring iCloud services",
@@ -350,7 +350,7 @@ pub const CLOUDKIT_MISSING: Rule = Rule {
     </array>
 </dict>
 "#,
-    finding: "error[doctor.cloudkit-missing]: Notes: `Notes/Notes.entitlements` turns on iCloud without CloudKit.
+    finding: "error[doctor.cloudkit-missing]: Notes/Notes.entitlements: Notes: the entitlements turn on iCloud without CloudKit.
   Every CloudKit call fails for a missing entitlement, so nothing syncs.
   Fix: Tick CloudKit under iCloud in the target's Signing & Capabilities.
   Apple calls this: iCloud Services Entitlement",
@@ -382,7 +382,7 @@ pub const CONTAINER_MISSING: Rule = Rule {
     </array>
 </dict>
 "#,
-    finding: "error[doctor.container-missing]: NotesMac: `NotesMac/NotesMac.entitlements` names no iCloud container.
+    finding: "error[doctor.container-missing]: NotesMac/NotesMac.entitlements: NotesMac: the entitlements name no iCloud container.
   The app has no container to sync with, so every CloudKit call fails.
   Fix: Pick or add a container under iCloud in the target's Signing & Capabilities.
   Apple calls this: iCloud Container Identifiers Entitlement",
@@ -408,7 +408,7 @@ pub const CONTAINER_MALFORMED: Rule = Rule {
     </array>
 </dict>
 "#,
-    finding: "error[doctor.container-malformed]: Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID.
+    finding: "error[doctor.container-malformed]: Notes/Notes.entitlements: Notes: the entitlements name the container `dev.example.journal`, which isn't a container ID.
   CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.
   Fix: Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.
   Apple calls this: iCloud Container Identifiers Entitlement",
@@ -436,7 +436,7 @@ pub const PUSH_MISSING: Rule = Rule {
     <string>development</string>
 </dict>
 "#,
-    finding: "error[doctor.push-missing]: Notes: `Notes/Notes.entitlements` has no `aps-environment` entitlement.
+    finding: "error[doctor.push-missing]: Notes/Notes.entitlements: Notes: the entitlements have no `aps-environment` key.
   CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.
   Fix: Add the Push Notifications capability to the target.
   Apple calls this: APS Environment Entitlement",
@@ -459,7 +459,7 @@ pub const BACKGROUND_MODE_MISSING: Rule = Rule {
     <string>remote-notification</string>
 </array>
 "#,
-    finding: "error[doctor.background-mode-missing]: Notes: the app's background modes don't include `remote-notification`.
+    finding: "error[doctor.background-mode-missing]: Notes/Info.plist: Notes: the app's background modes don't include `remote-notification`.
   A change from another device can't wake the app, so it shows up only after the app is next opened.
   Fix: Tick Remote notifications under Background Modes in the target's Signing & Capabilities.
   Apple calls this: UIBackgroundModes",
@@ -495,7 +495,7 @@ pub const ICLOUD_ENVIRONMENT_NOT_PRODUCTION: Rule = Rule {
     after: r#"<key>com.apple.developer.icloud-container-environment</key>
 <string>Production</string>
 "#,
-    finding: "error[build.icloud-environment-not-production]: Notes: The build's iCloud environment entitlement is `Development`, not `Production`.
+    finding: "error[build.icloud-environment-not-production]: Notes/Notes.entitlements: Notes: The build's iCloud environment entitlement is `Development`, not `Production`.
   App Store Connect refuses the upload, and a Mac build shipped outside the store syncs with Development, apart from every user on Production.
   Fix: Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, or export the archive with `iCloudContainerEnvironment` set to `Production`.
   Apple calls this: iCloud Container Environment",
@@ -523,7 +523,7 @@ pub const ICLOUD_ENVIRONMENT_UNSET: Rule = Rule {
     <string>Production</string>
 </dict>
 "#,
-    finding: "note[build.icloud-environment-unset]: NotesMac: The build doesn't name its iCloud environment.
+    finding: "note[build.icloud-environment-unset]: NotesMac/NotesMac.entitlements: NotesMac: The build doesn't name its iCloud environment.
   Its signing decides instead: Production when signed for distribution, Development otherwise.
   Fix: Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, so the build says which environment it syncs with.
   Apple calls this: iCloud Container Environment",
@@ -606,7 +606,7 @@ mod tests {
                 </dict>
 
             The finding:
-            error[doctor.push-missing]: Notes: `Notes/Notes.entitlements` has no `aps-environment` entitlement.
+            error[doctor.push-missing]: Notes/Notes.entitlements: Notes: the entitlements have no `aps-environment` key.
               CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.
               Fix: Add the Push Notifications capability to the target.
               Apple calls this: APS Environment Entitlement

@@ -2,9 +2,9 @@
   "error": {
     "cause": null,
     "code": "doctor.no-project",
-    "next": "Pass the folder holding the app's .xcodeproj, or the .xcodeproj itself.",
+    "next": "Pass the folder holding the app's project, or the project file itself.",
     "what": "Found no Xcode project: ../project-doctor/fixtures/no-icloud/App",
-    "why": "There's no .xcodeproj in the path, outside hidden folders, build output and dependencies."
+    "why": "There's no .xcodeproj, XcodeGen project.yml or Tuist Project.swift in the path, outside hidden folders, build output and dependencies."
   },
   "schemaVersion": 1
 }

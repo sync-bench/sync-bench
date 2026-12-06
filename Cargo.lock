@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "app-build"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "plist",
  "sync-bench-kit",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "cktool"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "schema-check",
  "sync-bench-kit",
@@ -177,7 +177,7 @@ dependencies = [
 
 [[package]]
 name = "cloudkit-errors"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "expect-test",
  "serde_json",
@@ -192,16 +192,18 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
 name = "commands"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "app-build",
  "cloudkit-errors",
  "expect-test",
+ "lab-runner",
  "model-lint",
  "project-doctor",
  "project-init",
  "recording",
  "schema-check",
+ "serde",
  "serde_json",
  "sync-bench-kit",
 ]
@@ -506,21 +508,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "lab-core"
-version = "0.1.3"
+name = "lab-runner"
+version = "0.1.4"
 dependencies = [
- "expect-test",
- "recording",
- "serde_json",
-]
-
-[[package]]
-name = "lab-icloud"
-version = "0.1.3"
-dependencies = [
- "cloudkit-errors",
- "lab-core",
- "recording",
+ "sync-bench-kit",
 ]
 
 [[package]]
@@ -554,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "model-lint"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "plist",
  "roxmltree",
@@ -650,16 +641,17 @@ dependencies = [
 
 [[package]]
 name = "project-doctor"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "app-build",
  "plist",
+ "serde_yaml_ng",
  "sync-bench-kit",
 ]
 
 [[package]]
 name = "project-init"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "expect-test",
  "project-doctor",
@@ -693,7 +685,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "recording"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "expect-test",
  "schemars",
@@ -785,8 +777,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
 
 [[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
 name = "schema-check"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "expect-test",
  "sync-bench-kit",
@@ -873,6 +871,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_yaml_ng"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b4db627b98b36d4203a7b458cf3573730f2bb591b28871d916dfa9efabfd41f"
+dependencies = [
+ "indexmap",
+ "itoa",
+ "ryu",
+ "serde",
+ "unsafe-libyaml",
+]
+
+[[package]]
 name = "sha2"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -929,7 +940,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "cktool",
  "clap",
@@ -944,7 +955,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench-kit"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "expect-test",
  "plist",
@@ -953,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench-mcp"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "cktool",
  "commands",
@@ -1117,6 +1128,12 @@ checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
 dependencies = [
  "tinyvec",
 ]
+
+[[package]]
+name = "unsafe-libyaml"
+version = "0.2.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
 name = "utf8parse"

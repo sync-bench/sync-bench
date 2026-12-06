@@ -1,6 +1,6 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH sync-bench 1  "sync-bench 0.1.3" 
+.TH sync-bench 1  "sync-bench 0.1.4" 
 .SH NAME
 sync\-bench \- Tests iCloud sync for Apple apps
 .SH SYNOPSIS
@@ -31,6 +31,9 @@ Fail when an Xcode project\*(Aqs setup is missing something iCloud sync needs
 sync\-bench\-explain(1)
 Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it
 .TP
+sync\-bench\-lab(1)
+Run the simulated iCloud\*(Aqs failure catalogue and the app\*(Aqs own cases through the Swift package\*(Aqs tests, and say which held on each seed
+.TP
 sync\-bench\-recording(1)
 Read a recording of what real iCloud did, written by Sync Bench\*(Aqs probe
 .TP
@@ -40,4 +43,4 @@ Serve every command as an MCP tool on stdin and stdout
 sync\-bench\-help(1)
 Print this message or the help of the given subcommand(s)
 .SH VERSION
-v0.1.3
+v0.1.4

@@ -104,17 +104,17 @@ error_codes! {
     DoctorPathUnreadable => "doctor.path-unreadable" {
         what: "Couldn't read the app's project",
         why: "The path is missing, or a file or folder in it can't be opened by this user.",
-        next: "Pass the folder holding the app's .xcodeproj, and check it's readable.",
+        next: "Pass the folder holding the app's .xcodeproj, project.yml or Project.swift, and check it's readable.",
     }
     DoctorNoProject => "doctor.no-project" {
         what: "Found no Xcode project",
-        why: "There's no .xcodeproj in the path, outside hidden folders, build output and dependencies.",
-        next: "Pass the folder holding the app's .xcodeproj, or the .xcodeproj itself.",
+        why: "There's no .xcodeproj, XcodeGen project.yml or Tuist Project.swift in the path, outside hidden folders, build output and dependencies.",
+        next: "Pass the folder holding the app's project, or the project file itself.",
     }
     DoctorProjectInvalid => "doctor.project-invalid" {
-        what: "Couldn't parse the Xcode project",
-        why: "Its project.pbxproj is missing, or isn't in the form Xcode writes.",
-        next: "Open the project in Xcode and let it save, then run doctor again.",
+        what: "Couldn't parse the app's project",
+        why: "Its project.pbxproj is missing or isn't in the form Xcode writes, or its project.yml isn't YAML, or its Project.swift builds its targets in code rather than writing them out.",
+        next: "Open the project in Xcode and let it save, or generate it and pass the .xcodeproj, then run doctor again.",
     }
     DoctorFileUnreadable => "doctor.file-unreadable" {
         what: "Couldn't read a file the project names",
@@ -140,6 +140,26 @@ error_codes! {
         what: "Couldn't parse the recording",
         why: "A line isn't an event in the probe's recording format, or is in a format version this sync-bench doesn't read.",
         next: "Pass a file the probe wrote, unedited, or update sync-bench if the probe is newer.",
+    }
+    LabSwiftMissing => "lab.swift-missing" {
+        what: "Couldn't run the tests",
+        why: "`swift`, or `xcodebuild` when a scheme is given, wasn't found. `xcodebuild` comes with Xcode, and `swift` with Xcode or a Swift toolchain from swift.org.",
+        next: "Install Xcode, or a Swift toolchain for a Swift package, then run the lab again.",
+    }
+    LabTestsFailed => "lab.tests-failed" {
+        what: "The app's tests failed before any lab case did",
+        why: "`swift test` or `xcodebuild test` exited with an error and no case failed: the app didn't build, the path, scheme or destination was wrong, a case name or seed wasn't one the lab runs, or another of its tests failed.",
+        next: "Read the cause, the end of what the tests printed, fix what it reports, then run the lab again.",
+    }
+    LabNothingRan => "lab.nothing-ran" {
+        what: "No lab case ran",
+        why: "The tests passed, but none of them ran a case from SyncBenchLab's catalogue.",
+        next: "Add a test that runs each case, `@Test(arguments: Catalogue.runnable)` calling the case's `run(_:seed:)` for each of `Catalogue.seeds(_:)`, then run the lab again.",
+    }
+    LabResultsUnreadable => "lab.results-unreadable" {
+        what: "Couldn't read the lab's results",
+        why: "The results file in the temporary folder couldn't be made or read, or a line SyncBenchLab wrote isn't in the form this sync-bench reads.",
+        next: "Use the same release of sync-bench and SyncBenchLab, and check the temporary folder is writable, then run the lab again.",
     }
     ExplainUnknownError => "explain.unknown-error" {
         what: "Found no CloudKit error or lint or doctor rule by that code or name",

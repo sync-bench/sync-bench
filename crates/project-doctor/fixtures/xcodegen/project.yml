@@ -1,0 +1,41 @@
+name: Notes
+options:
+  bundleIdPrefix: dev.example
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+
+targets:
+  Notes:
+    type: application
+    platform: iOS
+    sources: [Notes]
+    settings:
+      base:
+        NOTES_CONTAINER: ""
+      configs:
+        Debug:
+          NOTES_CONTAINER: iCloud.dev.example.notes
+        Release:
+          NOTES_CONTAINER: iCloud.dev.example.archive
+    entitlements:
+      path: Notes/Notes.entitlements
+      properties:
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.dev.example.notes]
+        com.apple.developer.icloud-container-environment: Production
+    info:
+      path: Notes/Info.plist
+      properties:
+        NotesContainer: $(NOTES_CONTAINER)
+        UIBackgroundModes: [fetch]
+
+  Widgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.example.notes]
