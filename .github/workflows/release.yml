@@ -85,8 +85,19 @@ jobs:
           name: homebrew-tap
           path: ${{ runner.temp }}/out/homebrew-tap
 
+  check-linux:
+    needs: [macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/out/binaries
+          merge-multiple: true
+      - run: .release/check-action.sh "$RUNNER_TEMP/out"
+
   publish:
-    needs: check-mac
+    needs: [check-mac, check-linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
