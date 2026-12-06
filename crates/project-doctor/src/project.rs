@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use plist::{Dictionary, Value};
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files};
 
 /// The configuration Xcode's default scheme archives with, so the one a shipped build is signed
 /// from.
@@ -112,7 +112,7 @@ pub(crate) fn targets(project: &Path) -> Result<Vec<Target>, Error> {
         Error::new(ErrorCode::DoctorProjectInvalid, file.display().to_string()).with_cause(cause)
     };
 
-    let document = Value::from_file(&file).map_err(|cause| invalid(cause.into()))?;
+    let document = files::read_plist(&file).map_err(|cause| invalid(cause.into()))?;
     let root = project.parent().unwrap_or(Path::new(".")).to_owned();
 
     read_targets(&document, &root)

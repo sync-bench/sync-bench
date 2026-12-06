@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use plist::Value;
 use sync_bench_kit::rules::{self, Rule};
-use sync_bench_kit::{Error, ErrorCode, Finding, Location, Report, Severity};
+use sync_bench_kit::{Error, ErrorCode, Finding, Location, Report, Severity, files, ids};
 
 use project::Target;
 use source::{display, is_container_id};
@@ -49,8 +49,16 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
     }
 
     let mut icloud_targets = Vec::new();
+    // Every target whose Release configuration names entitlements, iCloud or not, so a missing
+    // iCloud can name the files it would go in.
+    let mut entitled_files = Vec::new();
+    let mut checked = 0;
     for project in &sources.projects {
         for target in project::targets(project)? {
+            checked += 1;
+            if let Some(file) = target.path_setting("CODE_SIGN_ENTITLEMENTS") {
+                entitled_files.push((target.name.clone(), display(path, &file)));
+            }
             if let Some(entitlements) = icloud_entitlements(&target)? {
                 icloud_targets.push((target, entitlements));
             }
@@ -58,12 +66,10 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
     }
 
     if icloud_targets.is_empty() {
+        let findings = vec![icloud_missing(&entitled_files)];
         return Ok(Report {
-            summary: format!(
-                "Found no target that turns on iCloud in {}.",
-                path.display()
-            ),
-            findings: vec![icloud_missing()],
+            summary: summary(checked, &findings),
+            findings,
         });
     }
 
@@ -75,6 +81,7 @@ pub fn doctor(path: &Path) -> Result<Report, Error> {
     let entitled: BTreeSet<&str> = icloud_targets
         .iter()
         .flat_map(|(_, entitlements)| entitlements.containers.iter().map(String::as_str))
+        .filter(|id| ids::is_container_id(id))
         .collect();
 
     for file in &sources.swift {
@@ -169,6 +176,12 @@ fn target_findings(
         findings.push(container_missing(&target.name, &file));
     }
 
+    for id in &entitlements.containers {
+        if !ids::is_container_id(id) {
+            findings.push(container_malformed(&target.name, id, &file));
+        }
+    }
+
     if !entitlements.has_push {
         findings.push(push_missing(&target.name, &file));
     }
@@ -225,7 +238,7 @@ fn read_plist(file: &Path) -> Result<plist::Dictionary, Error> {
         Error::new(ErrorCode::DoctorFileUnreadable, file.display().to_string()).with_cause(cause)
     };
 
-    Value::from_file(file)
+    files::read_plist(file)
         .map_err(|cause| unreadable(cause.into()))?
         .into_dictionary()
         .ok_or_else(|| unreadable("it isn't a dictionary".into()))
@@ -301,12 +314,39 @@ fn error(
     }
 }
 
-fn icloud_missing() -> Finding {
+/// Names the entitlements files the Release configurations use, since that's where iCloud goes
+/// when a generator like XcodeGen or Tuist writes the project and Xcode's checkbox won't stick.
+fn icloud_missing(entitled_files: &[(String, String)]) -> Finding {
+    let what = match entitled_files {
+        [] => {
+            "No target's Release configuration names an entitlements file, so none turns on iCloud."
+                .to_owned()
+        }
+        files => {
+            let named: Vec<String> = files
+                .iter()
+                .take(3)
+                .map(|(target, file)| format!("`{file}` ({target})"))
+                .collect();
+            let more = files.len().saturating_sub(3);
+            let more = if more > 0 {
+                format!(" and {more} more")
+            } else {
+                String::new()
+            };
+            format!(
+                "No target's Release entitlements turn on iCloud: {}{more} {} no iCloud keys.",
+                named.join(", "),
+                if files.len() == 1 { "has" } else { "have" }
+            )
+        }
+    };
+
     error(
         &rules::ICLOUD_MISSING,
-        "No target's Release configuration names entitlements that turn on iCloud.".into(),
+        what,
         "The app has no iCloud container, so nothing it saves leaves the device.",
-        "Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container.".into(),
+        "Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.".into(),
         CAPABILITIES_TERM,
     )
 }
@@ -327,6 +367,19 @@ fn container_missing(target: &str, file: &str) -> Finding {
         format!("{target}: `{file}` names no iCloud container."),
         "The app has no container to sync with, so every CloudKit call fails.",
         "Pick or add a container under iCloud in the target's Signing & Capabilities.".into(),
+        CONTAINERS_TERM,
+    )
+}
+
+/// The ID is shown escaped, so a newline in it reads as `\n` rather than breaking the report's line.
+fn container_malformed(target: &str, id: &str, file: &str) -> Finding {
+    let shown = id.escape_debug();
+
+    error(
+        &rules::CONTAINER_MALFORMED,
+        format!("{target}: `{file}` names the container `{shown}`, which isn't a container ID."),
+        "CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.",
+        "Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.".into(),
         CONTAINERS_TERM,
     )
 }

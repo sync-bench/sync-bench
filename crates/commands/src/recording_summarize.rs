@@ -5,7 +5,7 @@ use recording::{
     AccountChange, AppState, Change, CloudKitError, Entry, Event, Outcome, SendResult, ZoneDeletion,
 };
 use serde_json::{Value, json};
-use sync_bench_kit::{Error, ErrorCode, SCHEMA_VERSION};
+use sync_bench_kit::{Error, ErrorCode, SCHEMA_VERSION, files};
 
 #[derive(Debug, Clone)]
 pub struct RecordingSummarize {
@@ -48,7 +48,7 @@ struct Line {
 
 pub fn recording_summarize(input: &RecordingSummarize) -> Result<Summary, Error> {
     let subject = input.path.display().to_string();
-    let text = std::fs::read_to_string(&input.path)
+    let text = files::read_text(&input.path)
         .map_err(|cause| Error::new(ErrorCode::RecordingUnreadable, &subject).with_cause(cause))?;
     let entries = recording::read(&text)
         .map_err(|cause| Error::new(ErrorCode::RecordingInvalid, &subject).with_cause(cause))?;
@@ -440,5 +440,25 @@ mod tests {
             not_a_recording.map(|_| ()).map_err(|error| error.code),
             Err(sync_bench_kit::ErrorCode::RecordingInvalid)
         );
+    }
+
+    #[test]
+    fn a_linked_recording_is_not_read() {
+        let folder =
+            std::env::temp_dir().join(format!("sync-bench-recording-link-{}", std::process::id()));
+        let linked = folder.join("linked.jsonl");
+        let real = std::fs::canonicalize("../recording/tests/probe-written.jsonl")
+            .unwrap_or_else(|error| panic!("{error}"));
+        std::fs::remove_dir_all(&folder).ok();
+        std::fs::create_dir_all(&folder).ok();
+        std::os::unix::fs::symlink(real, &linked).ok();
+
+        let summary = recording_summarize(&RecordingSummarize { path: linked });
+
+        assert_eq!(
+            summary.map(|_| ()).map_err(|error| error.code),
+            Err(sync_bench_kit::ErrorCode::RecordingUnreadable)
+        );
+        std::fs::remove_dir_all(&folder).ok();
     }
 }

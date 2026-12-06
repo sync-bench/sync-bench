@@ -8,11 +8,13 @@
 
 mod setup;
 
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use project_doctor::IcloudIds;
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files, ids};
 
 pub use setup::{Action, Outcome, Setup};
 
@@ -171,16 +173,17 @@ pub fn init(input: &Init) -> Result<Setup, Error> {
 
     let mut outcomes = Vec::new();
     for file in &planned {
-        let action = action(&input.path, file, input.force)?;
-
-        if !input.dry_run {
-            write(&input.path, file, action)?;
-        }
-
         outcomes.push(Outcome {
             path: file.path,
-            action,
+            action: action(&input.path, file, input.force)?,
         });
+    }
+
+    // Every path is checked before any is written, so a refusal leaves the repository as it was.
+    if !input.dry_run {
+        for (file, outcome) in planned.iter().zip(&outcomes) {
+            write(&input.path, file, outcome.action)?;
+        }
     }
 
     Ok(Setup {
@@ -194,16 +197,19 @@ pub fn init(input: &Init) -> Result<Setup, Error> {
 
 fn action(root: &Path, file: &Planned, force: bool) -> Result<Action, Error> {
     let path = root.join(file.path);
+    let Some(metadata) = existing(root, file.path)? else {
+        return Ok(Action::Write);
+    };
 
     match file.kind {
-        Kind::File { .. } => {
-            let is_kept = path.exists() && !force;
-
-            Ok(if is_kept { Action::Keep } else { Action::Write })
-        }
-        Kind::Section if !path.exists() => Ok(Action::Write),
+        Kind::File { .. } if !force => Ok(Action::Keep),
+        _ if !metadata.is_file() => Err(file_failed(
+            &path,
+            "it isn't a regular file, and init replaces or adds to regular files only. Move it aside and run init again",
+        )),
+        Kind::File { .. } => Ok(Action::Write),
         Kind::Section => {
-            let existing = fs::read_to_string(&path).map_err(|cause| file_failed(&path, cause))?;
+            let existing = read_resolved(&path)?;
             let has_section = existing.lines().any(|line| line == AGENTS_HEADING);
 
             Ok(if has_section {
@@ -215,46 +221,115 @@ fn action(root: &Path, file: &Planned, force: bool) -> Result<Action, Error> {
     }
 }
 
+/// What's at `relative` under the root, or `None` when nothing is. A link at the path, or at any
+/// folder on the way to it, is refused unless it leads to something inside the repository, like an
+/// `AGENTS.md` linked to `CLAUDE.md`: writing through any other could change a file anywhere on this
+/// machine.
+fn existing(root: &Path, relative: &str) -> Result<Option<fs::Metadata>, Error> {
+    let mut path = root.to_owned();
+    let mut found = None;
+
+    for component in Path::new(relative).components() {
+        path.push(component);
+
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(cause) if cause.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(cause) => return Err(file_failed(&path, cause)),
+        };
+
+        if !metadata.file_type().is_symlink() {
+            found = Some(metadata);
+            continue;
+        }
+
+        match linked_inside(root, &path) {
+            Some(target) => found = Some(target),
+            None => {
+                let error = Error::new(ErrorCode::InitSymlink, path.display().to_string());
+
+                return Err(match fs::read_link(&path) {
+                    Ok(target) => error.with_cause(format!("it links to {}", target.display())),
+                    Err(_) => error,
+                });
+            }
+        }
+    }
+
+    Ok(found)
+}
+
+/// What a link leads to, when that's inside the repository. A link to nothing leads nowhere inside.
+fn linked_inside(root: &Path, link: &Path) -> Option<fs::Metadata> {
+    let root = fs::canonicalize(root).ok()?;
+    let target = fs::canonicalize(link).ok()?;
+
+    if target.starts_with(root) {
+        fs::metadata(target).ok()
+    } else {
+        None
+    }
+}
+
 fn write(root: &Path, file: &Planned, action: Action) -> Result<(), Error> {
     let path = root.join(file.path);
 
     match action {
-        Action::Keep | Action::KeepSection => return Ok(()),
+        Action::Keep | Action::KeepSection => Ok(()),
         Action::Write => {
             if let Some(folder) = path.parent() {
                 fs::create_dir_all(folder).map_err(|cause| file_failed(folder, cause))?;
             }
 
-            fs::write(&path, &file.text).map_err(|cause| file_failed(&path, cause))?;
+            // Only `force` reaches here with a file in place, and `action` has seen it's a regular
+            // one. Removing it takes the entry away rather than writing through it.
+            if existing(root, file.path)?.is_some() {
+                fs::remove_file(&path).map_err(|cause| file_failed(&path, cause))?;
+            }
+
+            let mut created = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+                .map_err(|cause| file_failed(&path, cause))?;
+            created
+                .write_all(file.text.as_bytes())
+                .map_err(|cause| file_failed(&path, cause))?;
+
+            if file.kind == (Kind::File { executable: true }) {
+                created
+                    .set_permissions(fs::Permissions::from_mode(0o755))
+                    .map_err(|cause| file_failed(&path, cause))?;
+            }
+
+            Ok(())
         }
         Action::Append => {
-            let existing = fs::read_to_string(&path).map_err(|cause| file_failed(&path, cause))?;
-            let separator = if existing.ends_with('\n') {
-                "\n"
-            } else {
-                "\n\n"
-            };
+            existing(root, file.path)?;
+            let text = read_resolved(&path)?;
+            let separator = if text.ends_with('\n') { "\n" } else { "\n\n" };
 
-            fs::write(&path, format!("{existing}{separator}{}", file.text))
-                .map_err(|cause| file_failed(&path, cause))?;
+            OpenOptions::new()
+                .append(true)
+                .open(resolved(&path)?)
+                .and_then(|mut opened| {
+                    opened.write_all(format!("{separator}{}", file.text).as_bytes())
+                })
+                .map_err(|cause| file_failed(&path, cause))
         }
     }
-
-    if file.kind == (Kind::File { executable: true }) {
-        make_executable(&path)?;
-    }
-
-    Ok(())
 }
 
-fn make_executable(path: &Path) -> Result<(), Error> {
-    use std::os::unix::fs::PermissionsExt;
-
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
-        .map_err(|cause| file_failed(path, cause))
+/// The file at `path`, through any link `existing` has seen leads inside the repository.
+fn resolved(path: &Path) -> Result<PathBuf, Error> {
+    fs::canonicalize(path).map_err(|cause| file_failed(path, cause))
 }
 
-fn file_failed(path: &Path, cause: std::io::Error) -> Error {
+fn read_resolved(path: &Path) -> Result<String, Error> {
+    files::read_text(&resolved(path)?).map_err(|cause| file_failed(path, cause))
+}
+
+fn file_failed(path: &Path, cause: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Error {
     Error::new(ErrorCode::InitFileFailed, path.display().to_string()).with_cause(cause)
 }
 
@@ -267,15 +342,25 @@ fn workflow(ids: &IcloudIds) -> String {
         .flat_map(|line| [line, "\n"])
         .collect();
 
-    if let Some(container) = only(&ids.containers) {
+    if let Some(container) = container(ids) {
         workflow = workflow.replace(EXAMPLE_CONTAINER, container);
     }
 
-    if let Some(team) = only(&ids.teams) {
+    if let Some(team) = team(ids) {
         workflow = workflow.replace(EXAMPLE_TEAM, team);
     }
 
     workflow
+}
+
+/// The project's one container, when it has the shape of one: anything else, a newline included,
+/// would be written into the workflow as YAML of the repository's choosing.
+fn container(ids: &IcloudIds) -> Option<&str> {
+    only(&ids.containers).filter(|id| ids::is_container_id(id))
+}
+
+fn team(ids: &IcloudIds) -> Option<&str> {
+    only(&ids.teams).filter(|id| ids::is_team_id(id))
 }
 
 /// The README's ```yaml block that names a container, which is the workflow running every check.
@@ -355,13 +440,13 @@ fn next_steps(services: &[CiService], ids: &IcloudIds) -> Vec<String> {
     }
 
     if services.contains(&CiService::GithubActions) {
-        if only(&ids.containers).is_none() {
+        if container(ids).is_none() {
             next.push(format!(
                 "Replace {EXAMPLE_CONTAINER} in {WORKFLOW_PATH} with the app's iCloud container."
             ));
         }
 
-        if only(&ids.teams).is_none() {
+        if team(ids).is_none() {
             next.push(format!(
                 "Replace {EXAMPLE_TEAM} in {WORKFLOW_PATH} with the container's Apple Developer team ID."
             ));

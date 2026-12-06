@@ -1,5 +1,6 @@
-//! The CLI sends nothing anywhere (`SB-0002`): no crate it ships can make a network request. The
-//! one process it starts is Apple's `cktool`, held by `scripts/check-house.sh`.
+//! The CLI sends nothing anywhere: no crate it ships can make a network request, and
+//! `scripts/check-house.sh` keeps sockets out of its own code. The one process it starts is
+//! Apple's `cktool`, held there too.
 
 use std::process::Command;
 
@@ -69,7 +70,7 @@ fn no_shipped_crate_is_a_network_client() {
 
     assert!(
         clients.is_empty(),
-        "The free CLI must send nothing anywhere (SB-0002), but it now ships {clients:?}. Find what \
+        "The free CLI sends nothing anywhere, but it now ships {clients:?}. Find what \
          pulled it in with `cargo tree -p sync-bench -i <crate>` and drop that dependency or the \
          feature that brings it."
     );

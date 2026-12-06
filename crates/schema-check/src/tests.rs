@@ -548,3 +548,31 @@ fn pikos_development_deploys_nothing() {
     assert_eq!(report.exit_code(), ExitCode::Clean);
     assert!(report.findings.is_empty());
 }
+
+/// A pull request controls the schema file the check reads, so it may be a link to a device that
+/// never ends, or a file of gigabytes.
+#[test]
+fn a_linked_or_oversized_schema_file_could_not_check() {
+    let folder =
+        std::env::temp_dir().join(format!("sync-bench-schema-file-{}", std::process::id()));
+    let linked = folder.join("Linked.ckdb");
+    let huge = folder.join("Huge.ckdb");
+    let real = std::fs::canonicalize("fixtures/pikos/checked-in.ckdb")
+        .unwrap_or_else(|error| panic!("{error}"));
+    std::fs::remove_dir_all(&folder).ok();
+    std::fs::create_dir_all(&folder).ok();
+    std::os::unix::fs::symlink(real, &linked).ok();
+    let mut padded = PIKOS_CHECKED_IN.to_owned();
+    padded.push_str(&" ".repeat(17 * 1024 * 1024));
+    std::fs::write(&huge, padded).ok();
+
+    for file in [&linked, &huge] {
+        assert_eq!(
+            read(file).map(|_| ()).map_err(|error| error.code),
+            Err(ErrorCode::SchemaFileUnreadable),
+            "{}",
+            file.display()
+        );
+    }
+    std::fs::remove_dir_all(&folder).ok();
+}

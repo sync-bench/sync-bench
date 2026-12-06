@@ -78,6 +78,28 @@ impl Location {
     }
 }
 
+/// Text from the app's files, like a model's name or a file name, with every control character
+/// written out as `\u{..}`. A pull request controls those files, so a newline in one could start a
+/// line that GitHub runs as a workflow command, and an escape sequence could rewrite what a
+/// terminal shows.
+pub fn clean(text: &str) -> String {
+    let mut cleaned = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character.is_control() {
+            cleaned.push_str(&format!("\\u{{{:x}}}", u32::from(character)));
+        } else {
+            cleaned.push(character);
+        }
+    }
+
+    cleaned
+}
+
+/// Each line of `text` cleaned on its own, for text the CLI itself breaks into lines.
+fn clean_lines(text: &str) -> String {
+    text.split('\n').map(clean).collect::<Vec<_>>().join("\n")
+}
+
 /// GitHub reads `%`, carriage returns and newlines as markup in a workflow command's message, and
 /// also `:` and `,` in its properties.
 fn escape_github_message(text: &str) -> String {
@@ -125,9 +147,9 @@ impl Finding {
             "{}[{}]: {}\n  {}\n  Fix: {}{apple_term}{page}",
             self.severity.as_str(),
             self.code,
-            self.what_with_place(),
-            self.breaks,
-            self.fix
+            clean(&self.what_with_place()),
+            clean(&self.breaks),
+            clean(&self.fix)
         )
     }
 
@@ -151,8 +173,12 @@ impl Finding {
             .unwrap_or_default();
 
         format!(
-            "{place}{label}: {} {} Fix: {} [{}]",
-            self.what, self.breaks, self.fix, self.code
+            "{}{label}: {} {} Fix: {} [{}]",
+            clean(&place),
+            clean(&self.what),
+            clean(&self.breaks),
+            clean(&self.fix),
+            self.code
         )
     }
 
@@ -170,7 +196,16 @@ impl Finding {
             }
         }
 
-        let message = format!("{}\n{}\nFix: {}", self.what, self.breaks, self.fix);
+        let page = self
+            .page()
+            .map(|url| format!("\nMore: {url}"))
+            .unwrap_or_default();
+        let message = format!(
+            "{}\n{}\nFix: {}{page}",
+            clean(&self.what),
+            clean(&self.breaks),
+            clean(&self.fix)
+        );
 
         github_annotation(level, &properties, &message)
     }
@@ -221,7 +256,7 @@ impl Report {
     }
 
     pub fn to_text(&self) -> String {
-        let mut text = self.summary.clone();
+        let mut text = clean_lines(&self.summary);
         for finding in &self.findings {
             text.push_str("\n\n");
             text.push_str(&finding.to_text());
@@ -234,7 +269,7 @@ impl Report {
     /// For a Run Script build phase. The summary is its own line, which Xcode leaves in the build
     /// log without raising an issue for it.
     pub fn to_xcode(&self) -> String {
-        let mut text = self.summary.clone();
+        let mut text = clean_lines(&self.summary);
         for finding in &self.findings {
             text.push('\n');
             text.push_str(&finding.to_xcode());
@@ -245,9 +280,17 @@ impl Report {
     }
 
     /// For a GitHub Actions step: the text report for the log, then an annotation per finding, so
-    /// each shows on the line it names in the pull request's diff.
+    /// each shows on the line it names in the pull request's diff. Only the annotations start with
+    /// `::`, which is how GitHub and the Action tell them from the report.
     pub fn to_github(&self) -> String {
-        let mut text = self.to_text();
+        let mut text = String::new();
+        for line in self.to_text().lines() {
+            if line.starts_with("::") {
+                text.push(' ');
+            }
+            text.push_str(line);
+            text.push('\n');
+        }
         for finding in &self.findings {
             text.push_str(&finding.to_github());
             text.push('\n');
@@ -379,6 +422,45 @@ mod tests {
             ::notice title=sync-bench schema.field-missing-in-production::Production has no field `body` on `Note`.%0AEvery save of a note fails on a user's device.%0AFix: Deploy the schema to Production in the CloudKit Console.
         "#]]
         .assert_eq(&text);
+    }
+
+    /// A name from the app's files that tries to start its own line: a workflow command that
+    /// would fake an annotation and switch off the real ones, and a terminal escape.
+    fn hostile() -> Finding {
+        Finding {
+            location: Some(Location {
+                shown: "X\n::stop-commands::off\u{1b}[2K.swift".into(),
+                path: "X.swift".into(),
+                line: Some(1),
+            }),
+            what: "Entity `Note\r::error::faked` has a unique constraint.".into(),
+            ..finding(Severity::Error)
+        }
+    }
+
+    #[test]
+    fn text_from_the_app_never_starts_a_line_or_reaches_the_terminal_raw() {
+        let report = Report {
+            summary: "::warning::from the summary".into(),
+            findings: vec![hostile()],
+        };
+
+        for output in [report.to_text(), report.to_xcode(), report.to_github()] {
+            assert!(!output.contains('\u{1b}'), "{output}");
+            assert!(!output.contains('\r'), "{output}");
+        }
+
+        let github = report.to_github();
+        let commands: Vec<&str> = github
+            .lines()
+            .filter(|line| line.starts_with("::"))
+            .collect();
+        assert_eq!(commands.len(), 1, "{github}");
+        assert!(commands[0].starts_with("::error title="), "{github}");
+        assert!(
+            github.contains("X\\u{a}::stop-commands::off\\u{1b}[2K.swift"),
+            "{github}"
+        );
     }
 
     #[test]

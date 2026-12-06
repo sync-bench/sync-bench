@@ -15,7 +15,7 @@ use rmcp::model::{
 };
 use rmcp::{ServerHandler, ServiceExt, schemars, tool, tool_handler, tool_router};
 use serde::Deserialize;
-use sync_bench_kit::{Error, Report};
+use sync_bench_kit::{Error, Report, ids};
 
 /// The schema check's arguments, named and combined as the CLI's flags are.
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -64,13 +64,13 @@ pub struct DoctorArgs {
     pub path: PathBuf,
 }
 
+/// No `force`: a tool call can't replace a file the repository already has. A person runs
+/// `sync-bench init --force` for that.
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct InitArgs {
     /// The repository's root folder, with the app's .xcodeproj inside it.
     pub path: PathBuf,
-    /// Replace files that exist. A Sync Bench section already in AGENTS.md is kept even so.
-    #[serde(default)]
-    pub force: bool,
     /// Say what would be written, and write nothing.
     #[serde(default)]
     pub dry_run: bool,
@@ -133,31 +133,38 @@ impl SyncBench {
     #[tool(
         description = "Check an app's SwiftData models and Core Data model files for what CloudKit sync refuses: unique constraints, required attributes with no default, required relationships, relationships with no inverse and the Deny delete rule. Returns the same JSON as `sync-bench lint --json`."
     )]
-    fn lint(&self, Parameters(args): Parameters<LintArgs>) -> CallToolResult {
-        call_result(commands::lint(&Lint { path: args.path }))
+    fn lint(&self, Parameters(args): Parameters<LintArgs>) -> Result<CallToolResult, ErrorData> {
+        let path = inside_working_folder(args.path)?;
+
+        Ok(call_result(commands::lint(&Lint { path })))
     }
 
     #[tool(
         description = "Check an Xcode project's setup for iCloud sync: the iCloud entitlement with CloudKit and a container, push, the remote-notification background mode on iOS, container IDs in code and Info.plist that the entitlements list, and the iCloud environment a Release build is signed for. Returns the same JSON as `sync-bench doctor --json`."
     )]
-    fn doctor(&self, Parameters(args): Parameters<DoctorArgs>) -> CallToolResult {
-        call_result(commands::doctor(&Doctor { path: args.path }))
+    fn doctor(
+        &self,
+        Parameters(args): Parameters<DoctorArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let path = inside_working_folder(args.path)?;
+
+        Ok(call_result(commands::doctor(&Doctor { path })))
     }
 
     #[tool(
-        description = "Set an app's repository up for Sync Bench: write the schema check's CI step for each CI service it already uses, the agent skill, and a Sync Bench section in AGENTS.md, then run doctor on the project. Keeps files that exist unless `force`; `dry_run` writes nothing. Returns the same JSON as `sync-bench init --json`, listing each file and the steps left to the developer."
+        description = "Set an app's repository up for Sync Bench: write the schema check's CI step for each CI service it already uses, the agent skill, and a Sync Bench section in AGENTS.md, then run doctor on the project. Keeps every file that exists, since replacing one is for a person to run as `sync-bench init --force`; `dry_run` writes nothing. Returns the same JSON as `sync-bench init --json`, listing each file and the steps left to the developer."
     )]
-    fn init(&self, Parameters(args): Parameters<InitArgs>) -> CallToolResult {
+    fn init(&self, Parameters(args): Parameters<InitArgs>) -> Result<CallToolResult, ErrorData> {
         let input = Init {
-            path: args.path,
-            force: args.force,
+            path: inside_working_folder(args.path)?,
+            force: false,
             dry_run: args.dry_run,
         };
 
-        match commands::init(&input) {
+        Ok(match commands::init(&input) {
             Ok(setup) => CallToolResult::success(vec![ContentBlock::text(setup.to_json())]),
             Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_json())]),
-        }
+        })
     }
 
     #[tool(
@@ -178,11 +185,15 @@ impl SyncBench {
     fn recording_summarize(
         &self,
         Parameters(args): Parameters<RecordingSummarizeArgs>,
-    ) -> CallToolResult {
-        match commands::recording_summarize(&RecordingSummarize { path: args.file }) {
-            Ok(summary) => CallToolResult::success(vec![ContentBlock::text(summary.to_json())]),
-            Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_json())]),
-        }
+    ) -> Result<CallToolResult, ErrorData> {
+        let path = inside_working_folder(args.file)?;
+
+        Ok(
+            match commands::recording_summarize(&RecordingSummarize { path }) {
+                Ok(summary) => CallToolResult::success(vec![ContentBlock::text(summary.to_json())]),
+                Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_json())]),
+            },
+        )
     }
 }
 
@@ -206,7 +217,63 @@ fn call_result(result: Result<Report, Error>) -> CallToolResult {
     }
 }
 
+/// The folder the server was started in bounds what a tool reads or writes, so a prompt that
+/// steers an agent can't point one at a file elsewhere on this machine. A path is resolved, links
+/// and `..` included, before it's compared. One that doesn't exist is passed on, since there's
+/// nothing at it, and the command says it couldn't read it.
+fn inside_working_folder(path: PathBuf) -> Result<PathBuf, ErrorData> {
+    let refused = |reason: String| Err(ErrorData::invalid_params(reason, None));
+    let folder = match std::env::current_dir().and_then(std::fs::canonicalize) {
+        Ok(folder) => folder,
+        Err(cause) => {
+            return refused(format!(
+                "Couldn't read the folder the MCP server was started in, which bounds what its tools read: {cause}. Start the server from the project's folder."
+            ));
+        }
+    };
+
+    let resolved = match std::fs::canonicalize(&path) {
+        Ok(resolved) => resolved,
+        Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => return Ok(path),
+        Err(cause) => {
+            return refused(format!("Couldn't resolve `{}`: {cause}.", path.display()));
+        }
+    };
+
+    if resolved.starts_with(&folder) {
+        Ok(path)
+    } else {
+        refused(format!(
+            "`{}` is outside {}, the folder the MCP server was started in. Sync Bench's tools read and write only inside it, so a prompt can't point them at files elsewhere on this machine. Pass a path inside it, or start the server from the project's folder.",
+            path.display(),
+            folder.display()
+        ))
+    }
+}
+
+fn inside_working_folder_if_given(path: Option<PathBuf>) -> Result<Option<PathBuf>, ErrorData> {
+    path.map(inside_working_folder).transpose()
+}
+
+/// The container and team are typed into `cktool`'s arguments, so each has to have the shape of
+/// one: a value starting with `-` would be read as an option.
+fn cktool(container: &str, team: &str) -> Result<Cktool, ErrorData> {
+    let invalid = |message: String| ErrorData::invalid_params(message, None);
+    let container = ids::container_id(container).map_err(invalid)?;
+    let team = ids::team_id(team).map_err(invalid)?;
+
+    Ok(Cktool::from_environment(team, container))
+}
+
 fn run_schema_check(args: SchemaCheckArgs) -> Result<Result<Report, Error>, ErrorData> {
+    let args = SchemaCheckArgs {
+        app: inside_working_folder_if_given(args.app)?,
+        development: inside_working_folder_if_given(args.development)?,
+        production: inside_working_folder_if_given(args.production)?,
+        build: inside_working_folder_if_given(args.build)?,
+        ..args
+    };
+
     match args {
         SchemaCheckArgs {
             container: Some(container),
@@ -217,7 +284,7 @@ fn run_schema_check(args: SchemaCheckArgs) -> Result<Result<Report, Error>, Erro
             build,
         } => Ok(commands::schema_check_container(
             &ContainerCheck { app, build },
-            &Cktool::from_environment(team, container),
+            &cktool(&container, &team)?,
         )),
         SchemaCheckArgs {
             container: None,
@@ -248,15 +315,19 @@ fn run_schema_check(args: SchemaCheckArgs) -> Result<Result<Report, Error>, Erro
 }
 
 fn run_schema_plan(args: SchemaPlanArgs) -> Result<Result<Report, Error>, ErrorData> {
+    let args = SchemaPlanArgs {
+        development: inside_working_folder_if_given(args.development)?,
+        production: inside_working_folder_if_given(args.production)?,
+        ..args
+    };
+
     match args {
         SchemaPlanArgs {
             container: Some(container),
             team: Some(team),
             development: None,
             production: None,
-        } => Ok(commands::schema_plan_container(&Cktool::from_environment(
-            team, container,
-        ))),
+        } => Ok(commands::schema_plan_container(&cktool(&container, &team)?)),
         SchemaPlanArgs {
             container: None,
             team: None,
@@ -297,7 +368,9 @@ mod tests {
 
     use rmcp::model::ErrorCode;
 
-    use super::{SchemaCheckArgs, SchemaPlanArgs, run_schema_check, run_schema_plan};
+    use serde_json::json;
+
+    use super::{InitArgs, SchemaCheckArgs, SchemaPlanArgs, run_schema_check, run_schema_plan};
 
     fn args() -> SchemaCheckArgs {
         SchemaCheckArgs {
@@ -318,7 +391,7 @@ mod tests {
     fn arguments_combine_as_the_cli_flags_do() {
         let file = || Some(PathBuf::from("missing.ckdb"));
         let container = || Some("iCloud.dev.example".to_owned());
-        let team = || Some("TEAM123".to_owned());
+        let team = || Some("ABCDE12345".to_owned());
 
         assert!(is_usage_error(args()));
         assert!(is_usage_error(SchemaCheckArgs {
@@ -383,7 +456,7 @@ mod tests {
         }));
         assert!(is_plan_usage_error(SchemaPlanArgs {
             container: Some("iCloud.dev.example".to_owned()),
-            team: Some("TEAM123".to_owned()),
+            team: Some("ABCDE12345".to_owned()),
             development: file(),
             production: file(),
         }));
@@ -392,5 +465,66 @@ mod tests {
             production: file(),
             ..plan_args()
         }));
+    }
+
+    #[test]
+    fn init_over_mcp_cant_replace_a_file() {
+        let forced = serde_json::from_value::<InitArgs>(json!({ "path": ".", "force": true }));
+        let plain = serde_json::from_value::<InitArgs>(json!({ "path": ".", "dry_run": true }));
+
+        assert!(forced.is_err());
+        assert!(plain.is_ok());
+    }
+
+    /// A schema export that exists, outside the folder the tests run in.
+    fn export_outside(name: &str) -> PathBuf {
+        let file =
+            std::env::temp_dir().join(format!("sync-bench-mcp-{name}-{}.ckdb", std::process::id()));
+        std::fs::copy("../schema-check/fixtures/pikos/production.ckdb", &file)
+            .unwrap_or_else(|error| panic!("{error}"));
+        file
+    }
+
+    #[test]
+    fn a_path_outside_the_working_folder_is_refused() {
+        let outside = export_outside("outside");
+        let inside = || Some(PathBuf::from("Cargo.toml"));
+
+        assert!(is_plan_usage_error(SchemaPlanArgs {
+            development: Some(outside.clone()),
+            production: Some(outside.clone()),
+            ..plan_args()
+        }));
+        assert!(is_plan_usage_error(SchemaPlanArgs {
+            development: Some(PathBuf::from(
+                "../schema-check/fixtures/pikos/development.ckdb"
+            )),
+            production: inside(),
+            ..plan_args()
+        }));
+        assert!(!is_plan_usage_error(SchemaPlanArgs {
+            development: inside(),
+            production: inside(),
+            ..plan_args()
+        }));
+        std::fs::remove_file(outside).ok();
+    }
+
+    #[test]
+    fn a_container_or_team_that_isnt_one_is_refused_before_cktool_runs() {
+        for (container, team) in [
+            ("iCloud.dev.example", "--token=stolen"),
+            ("--output-file=/tmp/x", "ABCDE12345"),
+            ("iCloud.dev.example\n", "ABCDE12345"),
+        ] {
+            assert!(
+                is_plan_usage_error(SchemaPlanArgs {
+                    container: Some(container.to_owned()),
+                    team: Some(team.to_owned()),
+                    ..plan_args()
+                }),
+                "{container} {team}"
+            );
+        }
     }
 }

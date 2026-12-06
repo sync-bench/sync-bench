@@ -5,13 +5,13 @@
       "breaks": "The app has no iCloud container, so nothing it saves leaves the device.",
       "code": "doctor.icloud-missing",
       "file": null,
-      "fix": "Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container.",
+      "fix": "Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.",
       "line": null,
       "page": "https://syncbench.dev/rules/doctor-icloud-missing",
       "severity": "error",
-      "what": "No target's Release configuration names entitlements that turn on iCloud."
+      "what": "No target's Release entitlements turn on iCloud: `App/App.entitlements` (App) has no iCloud keys."
     }
   ],
   "schemaVersion": 1,
-  "summary": "Found no target that turns on iCloud in ../project-doctor/fixtures/no-icloud."
+  "summary": "Found 1 problem in the iCloud setup of 1 target."
 }

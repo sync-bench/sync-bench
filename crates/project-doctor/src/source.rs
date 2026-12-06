@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files};
 
 /// Build output and dependencies hold other people's projects and code. Test targets, named
 /// `…Tests` by Xcode's convention, never ship.
@@ -42,7 +42,8 @@ fn collect(path: &Path, sources: &mut Sources) -> Result<(), Error> {
                 let name = child.file_name().unwrap_or_default().to_string_lossy();
                 let is_skipped = name.starts_with('.')
                     || name.ends_with("Tests")
-                    || SKIPPED_FOLDERS.contains(&name.as_ref());
+                    || SKIPPED_FOLDERS.contains(&name.as_ref())
+                    || is_link(&child);
 
                 if !is_skipped {
                     collect(&child, sources)?;
@@ -54,6 +55,12 @@ fn collect(path: &Path, sources: &mut Sources) -> Result<(), Error> {
     }
 
     Ok(())
+}
+
+/// A link inside the project is never followed: it could lead out of the repository, to a folder
+/// of the whole disk or to a device that never ends.
+fn is_link(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_symlink())
 }
 
 fn children(folder: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -78,7 +85,7 @@ pub(crate) fn unreadable(
 /// A literal built by interpolation, like `"iCloud.\(id)"`, isn't a container ID on its own and is
 /// left out.
 pub(crate) fn named_containers(file: &Path) -> Result<Vec<NamedContainer>, Error> {
-    let source = std::fs::read_to_string(file).map_err(|cause| unreadable(file, cause))?;
+    let source = files::read_text(file).map_err(|cause| unreadable(file, cause))?;
     let mut named = Vec::new();
 
     for (index, line) in source.lines().enumerate() {

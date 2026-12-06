@@ -12,6 +12,17 @@
       "what": "Notes: `Notes/Notes.entitlements` turns on iCloud without CloudKit."
     },
     {
+      "appleTerm": "iCloud Container Identifiers Entitlement",
+      "breaks": "CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.",
+      "code": "doctor.container-malformed",
+      "file": null,
+      "fix": "Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/doctor-container-malformed",
+      "severity": "error",
+      "what": "Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID."
+    },
+    {
       "appleTerm": "APS Environment Entitlement",
       "breaks": "CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.",
       "code": "doctor.push-missing",
@@ -90,5 +101,5 @@
     }
   ],
   "schemaVersion": 1,
-  "summary": "Found 7 problems in the iCloud setup of 2 targets."
+  "summary": "Found 8 problems in the iCloud setup of 2 targets."
 }

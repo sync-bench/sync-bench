@@ -36,11 +36,16 @@ name: Sync Bench
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   sync-bench:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: sync-bench/schema-check@v1
         with:
           container: iCloud.com.example.app
@@ -65,13 +70,34 @@ name: Sync Bench
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   sync-bench:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: sync-bench/schema-check@v1
 ```
+
+**The job needs only to read the repository**, so `permissions` keeps its token to that, and
+`persist-credentials: false` keeps the token out of the checkout, where a later step could read it.
+
+## Pinning to a commit
+
+`v1` moves to each new release. To run exactly the code you reviewed, name a release's commit
+instead, with the release in a comment so Dependabot or Renovate can update it:
+
+```text
+      - uses: sync-bench/schema-check@<commit> # v1.2.0
+```
+
+`gh api repos/sync-bench/schema-check/commits/v1.2.0 --jq .sha` prints a release's commit. Each
+release installs the sync-bench version it names, and runs it only if it matches the checksum
+published with that release.
 
 ## Before an upload
 
@@ -105,3 +131,5 @@ it.
 ## Licence
 
 MIT or Apache 2.0, at your option.
+
+Pull requests aren't accepted, but issues are welcome: https://github.com/sync-bench/sync-bench/issues

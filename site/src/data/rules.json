@@ -63,7 +63,7 @@
     "after": "<dict>\n    <key>aps-environment</key>\n    <string>development</string>\n    <key>com.apple.developer.icloud-services</key>\n    <array>\n        <string>CloudKit</string>\n    </array>\n    <key>com.apple.developer.icloud-container-identifiers</key>\n    <array>\n        <string>iCloud.dev.example.notes</string>\n    </array>\n</dict>\n",
     "before": "<dict>\n    <key>aps-environment</key>\n    <string>development</string>\n</dict>\n",
     "code": "doctor.icloud-missing",
-    "finding": "error[doctor.icloud-missing]: No target's Release configuration names entitlements that turn on iCloud.\n  The app has no iCloud container, so nothing it saves leaves the device.\n  Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container.\n  Apple calls this: Configuring iCloud services",
+    "finding": "error[doctor.icloud-missing]: No target's Release entitlements turn on iCloud: `App/App.entitlements` (App) has no iCloud keys.\n  The app has no iCloud container, so nothing it saves leaves the device.\n  Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.\n  Apple calls this: Configuring iCloud services",
     "language": "xml",
     "page": "https://syncbench.dev/rules/doctor-icloud-missing",
     "refuses": "CloudKit refuses every call from an app with no iCloud entitlement, because it has no container to sync with.",
@@ -94,6 +94,18 @@
     "slug": "doctor-container-missing",
     "title": "iCloud turned on with no container",
     "why": "A container is where an app's records live, and an app can only open the containers its entitlements list."
+  },
+  {
+    "after": "<dict>\n    <key>com.apple.developer.icloud-container-identifiers</key>\n    <array>\n        <string>iCloud.dev.example.journal</string>\n    </array>\n</dict>\n",
+    "before": "<dict>\n    <key>com.apple.developer.icloud-container-identifiers</key>\n    <array>\n        <string>dev.example.journal</string>\n    </array>\n</dict>\n",
+    "code": "doctor.container-malformed",
+    "finding": "error[doctor.container-malformed]: Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID.\n  CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.\n  Fix: Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.\n  Apple calls this: iCloud Container Identifiers Entitlement",
+    "language": "xml",
+    "page": "https://syncbench.dev/rules/doctor-container-malformed",
+    "refuses": "CloudKit refuses to open a container whose ID doesn't start with `iCloud.` or holds anything but letters, digits, dots, hyphens and underscores.",
+    "slug": "doctor-container-malformed",
+    "title": "A container ID that isn't one",
+    "why": "Xcode makes every container ID from `iCloud.` and a reverse-DNS name, so any other shape in the entitlements was typed or edited by hand, and no container has that name."
   },
   {
     "after": "<dict>\n    <key>com.apple.developer.icloud-services</key>\n    <array>\n        <string>CloudKit</string>\n    </array>\n    <key>aps-environment</key>\n    <string>development</string>\n</dict>\n",

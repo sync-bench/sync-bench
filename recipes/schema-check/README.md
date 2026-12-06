@@ -5,7 +5,8 @@ instead.
 
 **Every recipe calls `check.sh`.** It installs sync-bench and runs the check, so a recipe only says
 where the container, the token and the build come from. Copy it into your repository beside the
-recipe for your CI.
+recipe for your CI. It downloads the release it names and runs it only if it matches the checksum
+published with that release, and the token stays out of the download's environment.
 
 **It runs on a Mac.** The check reads the container through `xcrun cktool`, which ships with Xcode.
 

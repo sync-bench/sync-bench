@@ -1,5 +1,5 @@
 {
   "findings": [],
   "schemaVersion": 1,
-  "summary": "Production matches Development. Checked against Development alone, so what Production lacks is a note: check in a schema file the app ships with to make it an error. The build is signed for iCloud's Production environment."
+  "summary": "Production matches Development. Checked against Development alone, so what Production lacks is a note: check in a schema file the app ships with to make it an error.\nThe build is signed for iCloud's Production environment."
 }

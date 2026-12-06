@@ -315,9 +315,9 @@ pub const ICLOUD_MISSING: Rule = Rule {
     </array>
 </dict>
 "#,
-    finding: "error[doctor.icloud-missing]: No target's Release configuration names entitlements that turn on iCloud.
+    finding: "error[doctor.icloud-missing]: No target's Release entitlements turn on iCloud: `App/App.entitlements` (App) has no iCloud keys.
   The app has no iCloud container, so nothing it saves leaves the device.
-  Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container.
+  Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container. If XcodeGen or Tuist generates the project, add `com.apple.developer.icloud-services` and `com.apple.developer.icloud-container-identifiers` to the app's entitlements file instead.
   Apple calls this: Configuring iCloud services",
 };
 
@@ -385,6 +385,32 @@ pub const CONTAINER_MISSING: Rule = Rule {
     finding: "error[doctor.container-missing]: NotesMac: `NotesMac/NotesMac.entitlements` names no iCloud container.
   The app has no container to sync with, so every CloudKit call fails.
   Fix: Pick or add a container under iCloud in the target's Signing & Capabilities.
+  Apple calls this: iCloud Container Identifiers Entitlement",
+};
+
+pub const CONTAINER_MALFORMED: Rule = Rule {
+    code: "doctor.container-malformed",
+    title: "A container ID that isn't one",
+    refuses: "CloudKit refuses to open a container whose ID doesn't start with `iCloud.` or holds anything but letters, digits, dots, hyphens and underscores.",
+    why: "Xcode makes every container ID from `iCloud.` and a reverse-DNS name, so any other shape in the entitlements was typed or edited by hand, and no container has that name.",
+    language: Language::Plist,
+    before: r#"<dict>
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>dev.example.journal</string>
+    </array>
+</dict>
+"#,
+    after: r#"<dict>
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.dev.example.journal</string>
+    </array>
+</dict>
+"#,
+    finding: "error[doctor.container-malformed]: Notes: `Notes/Notes.entitlements` names the container `dev.example.journal`, which isn't a container ID.
+  CloudKit can't open a container by that name, and `sync-bench init` leaves it out of the workflow it writes.
+  Fix: Pick the container again under iCloud in the target's Signing & Capabilities, so its ID is `iCloud.` followed by letters, digits, dots, hyphens and underscores.
   Apple calls this: iCloud Container Identifiers Entitlement",
 };
 
@@ -512,6 +538,7 @@ pub const RULES: &[&Rule] = &[
     &ICLOUD_MISSING,
     &CLOUDKIT_MISSING,
     &CONTAINER_MISSING,
+    &CONTAINER_MALFORMED,
     &PUSH_MISSING,
     &BACKGROUND_MODE_MISSING,
     &CONTAINER_UNLISTED,

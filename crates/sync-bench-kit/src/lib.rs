@@ -3,6 +3,8 @@
 //! value, so the CLI and the MCP server can't say different things.
 
 mod error;
+pub mod files;
+pub mod ids;
 mod report;
 pub mod rules;
 

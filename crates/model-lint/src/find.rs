@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use plist::Value;
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files};
 
 /// Build output and dependencies hold copies of models, or other people's. Test targets, named
 /// `…Tests` by Xcode's convention, hold models that never ship.
@@ -40,7 +40,8 @@ fn collect(path: &Path, files: &mut ModelFiles) -> Result<(), Error> {
                 let is_test_target = name.ends_with("Tests");
                 let is_skipped = name.starts_with('.')
                     || is_test_target
-                    || SKIPPED_FOLDERS.contains(&name.as_ref());
+                    || SKIPPED_FOLDERS.contains(&name.as_ref())
+                    || is_link(&child);
 
                 if !is_skipped {
                     collect(&child, files)?;
@@ -52,6 +53,12 @@ fn collect(path: &Path, files: &mut ModelFiles) -> Result<(), Error> {
     }
 
     Ok(())
+}
+
+/// A link inside the app's source is never followed: it could lead out of the repository, to a
+/// folder of the whole disk or to a device that never ends.
+fn is_link(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_symlink())
 }
 
 fn children(folder: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -70,8 +77,8 @@ fn children(folder: &Path) -> Result<Vec<PathBuf>, Error> {
 fn current_versions(model: &Path) -> Result<Vec<PathBuf>, Error> {
     let marker = model.join(".xccurrentversion");
 
-    if marker.is_file() {
-        let current = Value::from_file(&marker)
+    if marker.symlink_metadata().is_ok() {
+        let current = files::read_plist(&marker)
             .map_err(|cause| {
                 Error::new(ErrorCode::LintModelInvalid, marker.display().to_string())
                     .with_cause(cause)

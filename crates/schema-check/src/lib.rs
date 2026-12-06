@@ -12,7 +12,7 @@ mod tests;
 
 use std::path::Path;
 
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files};
 
 pub use compare::{compare_development, compare_schema_file};
 pub use model::{Field, FieldType, Grant, Permission, RecordType, Schema};
@@ -23,7 +23,7 @@ pub use source::{Environment, SchemaSource};
 pub fn read(path: &Path) -> Result<Schema, Error> {
     let subject = path.display().to_string();
 
-    let text = std::fs::read_to_string(path)
+    let text = files::read_text(path)
         .map_err(|cause| Error::new(ErrorCode::SchemaFileUnreadable, &subject).with_cause(cause))?;
 
     parse(&text)

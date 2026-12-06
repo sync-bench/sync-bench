@@ -12,6 +12,10 @@ use sync_bench_kit::{Error, ErrorCode};
 /// Read when set and not empty; otherwise `cktool` falls back to the token in its keychain.
 pub const TOKEN_VARIABLE: &str = "SYNC_BENCH_CKTOOL_TOKEN";
 
+/// Where `cktool` reads a management token from its environment. The token goes to it here rather
+/// than as `--token`, since any user on the machine can read another's arguments with `ps`.
+const CKTOOL_TOKEN_VARIABLE: &str = "CLOUDKIT_MANAGEMENT_TOKEN";
+
 /// Every subcommand this crate can run. Each one only reads; `cktool`'s writes have no variant,
 /// so one can't be spelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,8 +54,9 @@ impl Cktool {
         }
     }
 
-    fn arguments(&self, subcommand: Subcommand, environment: Environment) -> Vec<&str> {
-        let mut arguments = vec![
+    fn command(&self, subcommand: Subcommand, environment: Environment) -> Command {
+        let mut command = Command::new("xcrun");
+        command.args([
             "cktool",
             subcommand.as_str(),
             "--team-id",
@@ -60,13 +65,13 @@ impl Cktool {
             &self.container,
             "--environment",
             environment.as_str(),
-        ];
+        ]);
 
         if let Some(token) = &self.token {
-            arguments.extend(["--token", token]);
+            command.env(CKTOOL_TOKEN_VARIABLE, token);
         }
 
-        arguments
+        command
     }
 
     fn subject(&self, environment: Environment) -> String {
@@ -76,8 +81,8 @@ impl Cktool {
     fn run(&self, subcommand: Subcommand, environment: Environment) -> Result<String, Error> {
         let subject = self.subject(environment);
 
-        let output = Command::new("xcrun")
-            .args(self.arguments(subcommand, environment))
+        let output = self
+            .command(subcommand, environment)
             .output()
             .map_err(|cause| {
                 let is_missing = cause.kind() == ErrorKind::NotFound;
@@ -142,6 +147,8 @@ fn failure(subject: String, stderr: &str, token: Option<&str>) -> Error {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsStr;
+
     use schema_check::{Environment, SchemaSource};
     use sync_bench_kit::ErrorCode;
 
@@ -171,11 +178,20 @@ mod tests {
     }
 
     #[test]
-    fn the_token_is_passed_to_cktool() {
-        let cktool = with_token();
-        let arguments = cktool.arguments(Subcommand::ExportSchema, Environment::Production);
+    fn the_token_reaches_cktool_in_its_environment_and_never_in_its_arguments() {
+        let command = with_token().command(Subcommand::ExportSchema, Environment::Production);
+        let has_token = |text: &OsStr| text.to_string_lossy().contains(TOKEN);
+        let environment: Vec<(&OsStr, Option<&OsStr>)> = command.get_envs().collect();
 
-        assert!(arguments.ends_with(&["--token", TOKEN]));
+        assert!(!command.get_args().any(has_token));
+        assert!(!command.get_args().any(|argument| argument == "--token"));
+        assert_eq!(
+            environment,
+            [(
+                OsStr::new("CLOUDKIT_MANAGEMENT_TOKEN"),
+                Some(OsStr::new(TOKEN))
+            )]
+        );
     }
 
     #[test]

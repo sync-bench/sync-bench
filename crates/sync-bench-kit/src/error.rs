@@ -2,6 +2,7 @@ use std::fmt;
 
 use serde_json::json;
 
+use crate::report::clean;
 use crate::{ExitCode, SCHEMA_VERSION};
 
 /// Declares the enum and its `ALL` list from one table, so a code can't be added without the
@@ -125,6 +126,11 @@ error_codes! {
         why: "A file or folder init reads or writes in the repository can't be opened by this user.",
         next: "Check the repository is writable, or run init with --dry-run to see each file it would write.",
     }
+    InitSymlink => "init.symlink" {
+        what: "Refused to write through a symbolic link",
+        why: "Init writes only inside the repository, and this path, or a folder on the way to it, is a link that leads out of it or to nothing.",
+        next: "Replace the link with the file or folder itself, or delete it, then run init again.",
+    }
     RecordingUnreadable => "recording.unreadable" {
         what: "Couldn't read the recording",
         why: "The file is missing, or this user can't open it.",
@@ -176,13 +182,16 @@ impl Error {
         let cause = self
             .cause
             .as_ref()
-            .map(|cause| format!("\n  Cause: {cause}"))
+            .map(|cause| {
+                let lines: Vec<String> = cause.to_string().lines().map(clean).collect();
+                format!("\n  Cause: {}", lines.join("\n    "))
+            })
             .unwrap_or_default();
 
         format!(
             "error[{}]: {}\n  {}{cause}\n  Next: {}\n",
             self.code.as_str(),
-            self.what_failed(),
+            clean(&self.what_failed()),
             self.code.why(),
             self.code.next()
         )
@@ -206,12 +215,12 @@ impl Error {
         let cause = self
             .cause
             .as_ref()
-            .map(|cause| format!(" Cause: {cause}."))
+            .map(|cause| format!(" Cause: {}.", clean(&cause.to_string())))
             .unwrap_or_default();
 
         format!(
             "{}. {}{cause} Next: {} [{}]",
-            self.what_failed(),
+            clean(&self.what_failed()),
             self.code.why(),
             self.code.next(),
             self.code.as_str()

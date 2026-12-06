@@ -5,6 +5,12 @@ name: Release
 # both binaries, signs and notarizes the Mac one, installs the formula on a Mac, and only then
 # publishes. Only someone who can push a tag starts it, so a fork's pull request never runs it or
 # sees its secrets.
+#
+# The builds hold no secrets, since every crate's build script runs in them. Signing is a job of its
+# own that runs nothing but this repo's scripts and Apple's tools on the unsigned binaries, so code
+# from a dependency can't reach the certificate or swap what gets signed. Every action is pinned to
+# a commit, and the secrets live in the release environment, which only the sign and publish jobs
+# name.
 on:
   push:
     tags: ["cut/v*"]
@@ -13,21 +19,45 @@ permissions:
   contents: read
 
 jobs:
-  macos:
+  build-macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: rustup default stable
 
       - run: cargo build --release --locked -p sync-bench --target aarch64-apple-darwin
       - run: cargo build --release --locked -p sync-bench --target x86_64-apple-darwin
       - run: |
+          mkdir -p unsigned
+          cp target/aarch64-apple-darwin/release/sync-bench unsigned/sync-bench-arm64
+          cp target/x86_64-apple-darwin/release/sync-bench unsigned/sync-bench-x86_64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-unsigned
+          path: unsigned/
+
+  sign-macos:
+    needs: build-macos
+    runs-on: macos-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: macos-unsigned
+          path: ${{ runner.temp }}/unsigned
+      - run: |
           mkdir -p dist
           lipo -create -output dist/sync-bench \
-            target/aarch64-apple-darwin/release/sync-bench target/x86_64-apple-darwin/release/sync-bench
+            "$RUNNER_TEMP/unsigned/sync-bench-arm64" "$RUNNER_TEMP/unsigned/sync-bench-x86_64"
+          # An artifact keeps no file modes.
+          chmod +x dist/sync-bench
 
       - name: Sign and notarize
         env:
@@ -41,7 +71,7 @@ jobs:
       - run: |
           cp -R LICENSE-MIT LICENSE-APACHE crates/sync-bench/share/. dist/
           tar -czf "sync-bench-$TAG-macos-universal.tar.gz" -C dist .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos
           path: sync-bench-*.tar.gz
@@ -49,68 +79,89 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
 
       - run: cargo build --release --locked -p sync-bench
       - run: |
           mkdir -p dist
           cp -R target/release/sync-bench LICENSE-MIT LICENSE-APACHE crates/sync-bench/share/. dist/
           tar -czf "sync-bench-$TAG-linux-x86_64.tar.gz" -C dist .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
           path: sync-bench-*.tar.gz
 
   check-mac:
-    needs: [macos, linux]
+    needs: [sign-macos, linux]
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: macos
           path: ${{ runner.temp }}/out/binaries
-          merge-multiple: true
-      - name: Write the Homebrew formula
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: linux
+          path: ${{ runner.temp }}/out/binaries
+      # The tap gets the workflow that closes pull requests too, since publishing replaces its tree.
+      - name: Write the Homebrew tap
         run: |
           out="$RUNNER_TEMP/out"
-          mkdir -p "$out/homebrew-tap/Formula"
+          mkdir -p "$out/homebrew-tap/Formula" "$out/homebrew-tap/.github/workflows"
           .release/formula.sh "${TAG#v}" "$out"/binaries/*-macos-universal.tar.gz \
             "$out"/binaries/*-linux-x86_64.tar.gz >"$out/homebrew-tap/Formula/sync-bench.rb"
+          cp .github/workflows/close-prs.yml "$out/homebrew-tap/.github/workflows/"
       - run: .release/check-mac.sh "$RUNNER_TEMP/out"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: homebrew-tap
           path: ${{ runner.temp }}/out/homebrew-tap
+          include-hidden-files: true
 
   check-linux:
-    needs: [macos, linux]
+    needs: [sign-macos, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: macos
           path: ${{ runner.temp }}/out/binaries
-          merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: linux
+          path: ${{ runner.temp }}/out/binaries
       - run: .release/check-action.sh "$RUNNER_TEMP/out"
 
   publish:
     needs: [check-mac, check-linux]
     runs-on: ubuntu-latest
+    environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: echo "TAG=${GITHUB_REF_NAME#cut/}" >>"$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: macos
           path: ${{ runner.temp }}/out/binaries
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: linux
           path: ${{ runner.temp }}/out/binaries
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: homebrew-tap
           path: ${{ runner.temp }}/out/homebrew-tap

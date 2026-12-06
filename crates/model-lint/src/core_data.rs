@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use roxmltree::{Document, Node};
-use sync_bench_kit::{Error, ErrorCode};
+use sync_bench_kit::{Error, ErrorCode, files};
 
 use crate::find::{ModelFile, model_file, unreadable};
 use crate::{Model, Property, PropertyKind, Source};
@@ -10,7 +10,7 @@ use crate::{Model, Property, PropertyKind, Source};
 /// Reads one model version's `contents` file. When a configuration is marked for CloudKit, only
 /// its entities sync, so only they are returned.
 pub(crate) fn read(root: &Path, contents: &Path) -> Result<Vec<Model>, Error> {
-    let xml = std::fs::read_to_string(contents).map_err(|cause| unreadable(contents, cause))?;
+    let xml = files::read_text(contents).map_err(|cause| unreadable(contents, cause))?;
     let document = Document::parse(&xml).map_err(|cause| {
         Error::new(ErrorCode::LintModelInvalid, contents.display().to_string()).with_cause(cause)
     })?;

@@ -1,0 +1,42 @@
+name: Close pull requests
+
+# Sync Bench's free tools are open source but built by one person, so outside pull requests are
+# closed with a pointer to issues. It runs on pull_request_target to get a token that can close
+# them, and never checks out or runs the pull request's code. Each release copies this into every
+# public repo, since publishing replaces their trees.
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] nothing from the pull request runs
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  close:
+    if: >-
+      github.event.pull_request.author_association != 'OWNER' &&
+      github.event.pull_request.author_association != 'MEMBER' &&
+      github.event.pull_request.author_association != 'COLLABORATOR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                "Thanks for this. Sync Bench's free tools are open source, under MIT or Apache 2.0, but one person builds them and they don't take pull requests, so this one is closed automatically.",
+                "",
+                "Issues are welcome. If you found a bug or want something to work differently, open one at https://github.com/sync-bench/sync-bench/issues and say what's wrong and what you expected. That's just as useful as the fix.",
+              ].join("\n"),
+            });
+            await github.rest.pulls.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              state: "closed",
+            });

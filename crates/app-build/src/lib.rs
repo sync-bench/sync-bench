@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use plist::{Dictionary, Value};
-use sync_bench_kit::{Error, ErrorCode, Finding, Report, Severity, rules};
+use sync_bench_kit::{Error, ErrorCode, Finding, Report, Severity, files, rules};
 
 const ENVIRONMENT_KEY: &str = "com.apple.developer.icloud-container-environment";
 const ENVIRONMENT_TERM: &str = "iCloud Container Environment";
@@ -14,6 +14,10 @@ const ENVIRONMENT_TERM: &str = "iCloud Container Environment";
 /// walking its load commands, and a match whose bytes don't parse is a coincidence in the code.
 const ENTITLEMENTS_BLOB_MAGIC: [u8; 4] = [0xfa, 0xde, 0x71, 0x71];
 const BLOB_HEADER_LENGTH: usize = 8;
+
+/// An app's executable can be far larger than any file in its repository. The cap is for a file that
+/// was never one, like a device.
+const MAX_EXECUTABLE_BYTES: u64 = 1024 * 1024 * 1024;
 
 type Cause = Box<dyn std::error::Error + Send + Sync>;
 
@@ -28,7 +32,7 @@ pub fn read(path: &Path) -> Result<Build, Error> {
     let subject = path.display().to_string();
 
     let bytes = executable(path)
-        .and_then(|executable| Ok(std::fs::read(executable)?))
+        .and_then(|executable| Ok(files::read_bytes(&executable, MAX_EXECUTABLE_BYTES)?))
         .map_err(|cause| Error::new(ErrorCode::BuildUnreadable, &subject).with_cause(cause))?;
 
     let entitlements = embedded_entitlements(&bytes)
@@ -104,12 +108,22 @@ fn executable(path: &Path) -> Result<PathBuf, Cause> {
         (app.join("Info.plist"), app)
     };
 
-    let info = Value::from_file(&info_plist)?;
+    let info = files::read_plist(&info_plist)?;
     let name = info
         .as_dictionary()
         .and_then(|info| info.get("CFBundleExecutable"))
         .and_then(Value::as_string)
         .ok_or_else(|| format!("{} names no CFBundleExecutable", info_plist.display()))?;
+
+    let is_file_name = !name.is_empty() && !name.contains('/') && name != "..";
+    if !is_file_name {
+        return Err(format!(
+            "{} names `{}` as CFBundleExecutable, which isn't a file name inside the app",
+            info_plist.display(),
+            name.escape_debug()
+        )
+        .into());
+    }
 
     Ok(executables.join(name))
 }
@@ -154,7 +168,7 @@ fn entitlements_blob(executable: &[u8], start: usize) -> Option<Dictionary> {
     let end = start + usize::try_from(u32::from_be_bytes(length.try_into().ok()?)).ok()?;
     let xml = executable.get(start + BLOB_HEADER_LENGTH..end)?;
 
-    Value::from_reader_xml(xml).ok()?.into_dictionary()
+    files::parse_plist(xml).ok()?.into_dictionary()
 }
 
 #[cfg(test)]
@@ -201,6 +215,67 @@ mod tests {
             error.map(|error| error.code),
             Some(ErrorCode::BuildUnreadable)
         );
+    }
+
+    /// A copy of the unset fixture's app, whose files a test then replaces.
+    fn scratch_app(name: &str) -> std::path::PathBuf {
+        let app = std::env::temp_dir()
+            .join(format!("sync-bench-build-{name}-{}", std::process::id()))
+            .join("Example.app");
+        let fixture = Path::new("fixtures/unset/Example.app");
+
+        std::fs::remove_dir_all(&app).ok();
+        std::fs::create_dir_all(&app).unwrap_or_else(|error| panic!("{error}"));
+        for file in ["Example", "Info.plist"] {
+            std::fs::copy(fixture.join(file), app.join(file))
+                .unwrap_or_else(|error| panic!("{file}: {error}"));
+        }
+
+        app
+    }
+
+    fn error_code(app: &Path) -> Option<ErrorCode> {
+        read(app).err().map(|error| error.code)
+    }
+
+    #[test]
+    fn an_info_plist_nested_too_deep_is_unreadable() {
+        let app = scratch_app("deep");
+        let depth = 200_000;
+        std::fs::write(
+            app.join("Info.plist"),
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">{}{}</plist>\n",
+                "<array>".repeat(depth),
+                "</array>".repeat(depth)
+            ),
+        )
+        .ok();
+
+        assert_eq!(error_code(&app), Some(ErrorCode::BuildUnreadable));
+        std::fs::remove_dir_all(app.parent().unwrap_or(&app)).ok();
+    }
+
+    #[test]
+    fn an_executable_outside_the_app_or_endless_is_unreadable() {
+        let app = scratch_app("endless");
+        std::fs::remove_file(app.join("Example")).ok();
+        std::os::unix::fs::symlink("/dev/zero", app.join("Example")).ok();
+
+        assert_eq!(error_code(&app), Some(ErrorCode::BuildUnreadable));
+
+        let info = std::fs::read_to_string(app.join("Info.plist")).unwrap_or_default();
+        std::fs::write(
+            app.join("Info.plist"),
+            info.replace(
+                "<string>Example</string>",
+                "<string>../../../../dev/zero</string>",
+            ),
+        )
+        .ok();
+
+        assert_eq!(error_code(&app), Some(ErrorCode::BuildUnreadable));
+        std::fs::remove_dir_all(app.parent().unwrap_or(&app)).ok();
     }
 
     #[test]

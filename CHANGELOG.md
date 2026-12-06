@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.3 · 2026-12-06
+
+The Action's log reads as one report, and a repository can't turn the tools against the machine running them.
+
+- **The Action's log reads as one report.** Each check gets a heading with its result, the log ends by saying which checks failed, and each annotation prints once instead of twice. The job summary opens with a table of results.
+- **A repository can't turn the tools against you.** `sync-bench init` won't write through a symlink, a container or team ID only reaches the workflow it writes when it's shaped like one, and a file name can't fake an annotation or send a terminal escape.
+- **The CloudKit token stays off the command line.** cktool gets it from its environment, where another process can't read it, and the Action masks it in the log.
+- **Releases are signed in a job that runs no third-party code**, and every action is pinned to a commit. The recipes for Bitrise, CircleCI, GitLab and Xcode Cloud download a release checked against its checksum instead of building from main.
+- **Doctor names the entitlements file** when no target turns on iCloud, and says what to add when XcodeGen or Tuist writes the project.
+
+<!-- more -->
+
+### Checks
+
+- **A container ID that isn't one is a finding.** Doctor flags a container in the entitlements that isn't shaped like `iCloud.` and a bundle ID, and `--container` or `--team` shaped wrong is a usage error.
+- **A huge, linked or deeply nested file stops the check** with a sentence saying what was found, instead of filling memory or crashing. Lint and doctor skip folders that are symlinks.
+- **The schema check's summary** gives the schema and the build a line each.
+
+### MCP
+
+- **`init` over MCP can't replace a file,** and every path has to be inside the server's working folder.
+
+### The repositories
+
+- **Pull requests from outside are closed** with a note pointing to issues, which stay open. Report a vulnerability privately through GitHub, as each repository's SECURITY.md says.
+
 ## 0.1.2 · 2026-12-06
 
 The GitHub Action works on Linux runners again.

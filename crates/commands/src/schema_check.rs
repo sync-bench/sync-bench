@@ -79,7 +79,7 @@ fn with_build(schema: Report, build: Option<Report>) -> Report {
     findings.sort_by_key(|finding| finding.severity != Severity::Error);
 
     Report {
-        summary: format!("{} {}", schema.summary, build.summary),
+        summary: format!("{}\n{}", schema.summary, build.summary),
         findings,
     }
 }

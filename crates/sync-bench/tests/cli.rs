@@ -21,6 +21,17 @@ fn fixture(name: &str) -> String {
     Path::new(FIXTURES).join(name).display().to_string()
 }
 
+/// The MCP server runs from `crates`, since its tools refuse a path outside the folder it was
+/// started in and the fixtures sit beside this crate.
+const MCP_FOLDER: &str = "..";
+
+fn mcp_fixture(name: &str) -> String {
+    Path::new("schema-check/fixtures")
+        .join(name)
+        .display()
+        .to_string()
+}
+
 fn text(bytes: &[u8]) -> String {
     String::from_utf8(bytes.to_vec())
         .unwrap_or_else(|error| panic!("sync-bench printed bytes that aren't UTF-8: {error}"))
@@ -231,6 +242,7 @@ fn help_prints_to_stdout_and_exits_0() {
 fn sync_bench_mcp(requests: &[Value]) -> Vec<Value> {
     let mut server = Command::new(env!("CARGO_BIN_EXE_sync-bench"))
         .arg("mcp")
+        .current_dir(MCP_FOLDER)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -306,8 +318,8 @@ fn the_mcp_server_names_itself() {
 #[test]
 fn the_mcp_tool_answers_with_the_cli_json() {
     let responses = schema_check_over_mcp(json!({
-        "app": fixture("pikos/checked-in.ckdb"),
-        "production": fixture("pikos/production.ckdb"),
+        "app": mcp_fixture("pikos/checked-in.ckdb"),
+        "production": mcp_fixture("pikos/production.ckdb"),
     }));
     let result = &tool_call_response(&responses)["result"];
 
@@ -318,8 +330,10 @@ fn the_mcp_tool_answers_with_the_cli_json() {
 
 #[test]
 fn could_not_check_over_mcp_is_a_tool_error_with_the_cli_json() {
+    // The golden names the missing file as the CLI's test passes it. Nothing is at that path from
+    // the server's folder either, so it's passed on and the check says it couldn't read it.
     let responses = schema_check_over_mcp(json!({
-        "app": fixture("pikos/checked-in.ckdb"),
+        "app": mcp_fixture("pikos/checked-in.ckdb"),
         "production": fixture("missing.ckdb"),
     }));
     let result = &tool_call_response(&responses)["result"];
@@ -332,7 +346,7 @@ fn could_not_check_over_mcp_is_a_tool_error_with_the_cli_json() {
 #[test]
 fn bad_arguments_over_mcp_are_invalid_params() {
     let responses =
-        schema_check_over_mcp(json!({ "production": fixture("pikos/production.ckdb") }));
+        schema_check_over_mcp(json!({ "production": mcp_fixture("pikos/production.ckdb") }));
     let error = &tool_call_response(&responses)["error"];
 
     assert_eq!(error["code"], -32602);
@@ -340,7 +354,7 @@ fn bad_arguments_over_mcp_are_invalid_params() {
 
 #[test]
 fn the_lint_tool_answers_with_the_cli_json() {
-    let responses = tool_over_mcp("lint", json!({ "path": "../model-lint/fixtures/broken" }));
+    let responses = tool_over_mcp("lint", json!({ "path": "model-lint/fixtures/broken" }));
     let result = &tool_call_response(&responses)["result"];
 
     assert_eq!(result["isError"], false);
@@ -352,7 +366,7 @@ fn the_lint_tool_answers_with_the_cli_json() {
 fn the_doctor_tool_answers_with_the_cli_json() {
     let responses = tool_over_mcp(
         "doctor",
-        json!({ "path": "../project-doctor/fixtures/broken" }),
+        json!({ "path": "project-doctor/fixtures/broken" }),
     );
     let result = &tool_call_response(&responses)["result"];
 

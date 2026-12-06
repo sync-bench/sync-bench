@@ -144,11 +144,16 @@ name: Sync Bench
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   sync-bench:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: sync-bench/schema-check@v1
         with:
           container: iCloud.com.example.app
@@ -160,7 +165,8 @@ jobs:
 A build signed for Development:
 
 ```text
-Production matches Development. Checked against Development alone, so what Production lacks is a note: check in a schema file the app ships with to make it an error. The build is signed for iCloud's Development environment, not Production.
+Production matches Development. Checked against Development alone, so what Production lacks is a note: check in a schema file the app ships with to make it an error.
+The build is signed for iCloud's Development environment, not Production.
 
 error[build.icloud-environment-not-production]: The build's iCloud environment entitlement is `Development`, not `Production`.
   App Store Connect refuses the upload, and a Mac build shipped outside the store syncs with Development, apart from every user on Production.
@@ -188,3 +194,5 @@ They read an app's files and one container. They can't see sync itself: what eac
 ## Licence
 
 MIT or Apache 2.0, at your option.
+
+Pull requests aren't accepted, but issues are welcome: https://github.com/sync-bench/sync-bench/issues

@@ -7,7 +7,7 @@ use commands::{
     AppSchema, ContainerCheck, Doctor, Explain, Init, Lint, RecordingSummarize, SchemaCheck,
     SchemaPlan,
 };
-use sync_bench_kit::{Error, ExitCode, Report};
+use sync_bench_kit::{Error, ExitCode, Report, ids};
 
 /// Tests iCloud sync for Apple apps.
 #[derive(Parser)]
@@ -165,11 +165,11 @@ enum SchemaCommand {
 struct PlanArgs {
     /// The iCloud container to read Development and Production from, through `xcrun cktool`. The
     /// token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool's keychain.
-    #[arg(long, value_name = "ID", requires = "team")]
+    #[arg(long, value_name = "ID", requires = "team", value_parser = ids::container_id)]
     container: Option<String>,
 
     /// The Apple Developer team the container belongs to.
-    #[arg(long, value_name = "ID", requires = "container")]
+    #[arg(long, value_name = "ID", requires = "container", value_parser = ids::team_id)]
     team: Option<String>,
 
     /// An export of Development.
@@ -198,11 +198,11 @@ struct PlanArgs {
 struct CheckArgs {
     /// The iCloud container to read Development and Production from, through `xcrun cktool`. The
     /// token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool's keychain.
-    #[arg(long, value_name = "ID", requires = "team")]
+    #[arg(long, value_name = "ID", requires = "team", value_parser = ids::container_id)]
     container: Option<String>,
 
     /// The Apple Developer team the container belongs to.
-    #[arg(long, value_name = "ID", requires = "container")]
+    #[arg(long, value_name = "ID", requires = "container", value_parser = ids::team_id)]
     team: Option<String>,
 
     /// The schema file the app ships with. What it declares and Production lacks is an error.
@@ -757,7 +757,7 @@ mod tests {
     #[test]
     fn a_plan_takes_a_container_or_both_exports() {
         let plan = ["sync-bench", "schema", "plan"];
-        let container = ["--container", "iCloud.dev.example", "--team", "TEAM123"];
+        let container = ["--container", "iCloud.dev.example", "--team", "ABCDE12345"];
         let files = ["--development", "d.ckdb", "--production", "p.ckdb"];
         let with = |extra: &[&'static str]| [&plan[..], extra].concat();
 
@@ -775,9 +775,35 @@ mod tests {
     }
 
     #[test]
+    fn a_container_or_team_that_isnt_one_is_a_usage_error() {
+        for (container, team) in [
+            ("iCloud.dev.example", "--token=stolen"),
+            ("iCloud.dev.example", "TEAM123"),
+            ("--output-file=/tmp/x", "ABCDE12345"),
+            ("dev.example", "ABCDE12345"),
+        ] {
+            let args = [
+                "sync-bench",
+                "schema",
+                "plan",
+                "--container",
+                container,
+                "--team",
+                team,
+            ];
+
+            assert_eq!(
+                exit_code_for(&args),
+                Some(ExitCode::Usage),
+                "{container} {team}"
+            );
+        }
+    }
+
+    #[test]
     fn a_container_needs_its_team_and_reads_production_itself() {
         let check = ["sync-bench", "schema", "check"];
-        let container = ["--container", "iCloud.dev.example", "--team", "TEAM123"];
+        let container = ["--container", "iCloud.dev.example", "--team", "ABCDE12345"];
         let with = |extra: &[&'static str]| [&check[..], extra].concat();
 
         assert_eq!(exit_code_for(&with(&container)), None);

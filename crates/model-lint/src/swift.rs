@@ -49,7 +49,8 @@ pub(crate) fn read(root: &Path, files: &[PathBuf]) -> Result<Swift, Error> {
     let mut creates_cloudkit_container = false;
 
     for file in files {
-        let source = std::fs::read_to_string(file).map_err(|cause| unreadable(file, cause))?;
+        let source =
+            sync_bench_kit::files::read_text(file).map_err(|cause| unreadable(file, cause))?;
         let source = without_comments(&source);
 
         for (at, _) in source.match_indices("cloudKitDatabase:") {
@@ -80,6 +81,7 @@ pub(crate) fn models_in(source: &str) -> Vec<Model> {
 
 fn resolve(scanned: &[ScannedModel]) -> Vec<Model> {
     let names: HashSet<&str> = scanned.iter().map(|model| model.name.as_str()).collect();
+    let backs = Backs::of(scanned);
 
     scanned
         .iter()
@@ -94,18 +96,51 @@ fn resolve(scanned: &[ScannedModel]) -> Vec<Model> {
                 .map(|property| Property {
                     name: property.name.clone(),
                     line: property.line,
-                    kind: kind(model, property, &names, scanned),
+                    kind: kind(model, property, &names, &backs),
                 })
                 .collect(),
         })
         .collect()
 }
 
+/// What each model's properties point back to, gathered once, so finding a relationship's inverse
+/// doesn't read every property of its target again for each relationship.
+#[derive(Default)]
+struct Backs {
+    /// A model, and a model one of its properties has as its type.
+    points_to: HashSet<(String, String)>,
+    /// A model, and the model and property one of its properties names with `inverse:`.
+    names: HashSet<(String, String, String)>,
+}
+
+impl Backs {
+    fn of(scanned: &[ScannedModel]) -> Self {
+        let mut backs = Self::default();
+
+        for model in scanned {
+            for property in &model.properties {
+                if let Some(type_name) = &property.type_name {
+                    let element = DeclaredType::parse(type_name).element;
+                    backs.points_to.insert((model.name.clone(), element));
+                }
+
+                if let Some(inverse) = inverse(&property.attributes) {
+                    backs
+                        .names
+                        .insert((model.name.clone(), inverse.model, inverse.property));
+                }
+            }
+        }
+
+        backs
+    }
+}
+
 fn kind(
     model: &ScannedModel,
     property: &ScannedProperty,
     names: &HashSet<&str>,
-    scanned: &[ScannedModel],
+    backs: &Backs,
 ) -> PropertyKind {
     let declared = property
         .type_name
@@ -123,7 +158,7 @@ fn kind(
     }
 
     PropertyKind::Relationship {
-        has_inverse: has_inverse(model, property, &declared.element, scanned),
+        has_inverse: has_inverse(model, property, &declared.element, backs),
         target: declared.element,
         optional: declared.optional,
         deny_delete: is_attribute_with(&property.attributes, "@Relationship", ".deny"),
@@ -136,28 +171,14 @@ fn has_inverse(
     model: &ScannedModel,
     property: &ScannedProperty,
     target: &str,
-    scanned: &[ScannedModel],
+    backs: &Backs,
 ) -> bool {
-    if inverse(&property.attributes).is_some() {
-        return true;
-    }
+    let named_back = (target.to_owned(), model.name.clone(), property.name.clone());
+    let points_back = (target.to_owned(), model.name.clone());
 
-    let target_properties = scanned
-        .iter()
-        .filter(|candidate| candidate.name == target)
-        .flat_map(|candidate| &candidate.properties);
-
-    target_properties.into_iter().any(|back| {
-        let names_this_one = inverse(&back.attributes).is_some_and(|inverse| {
-            inverse.model == model.name && inverse.property == property.name
-        });
-        let points_back = back
-            .type_name
-            .as_deref()
-            .is_some_and(|type_name| DeclaredType::parse(type_name).element == model.name);
-
-        names_this_one || points_back
-    })
+    inverse(&property.attributes).is_some()
+        || backs.names.contains(&named_back)
+        || backs.points_to.contains(&points_back)
 }
 
 fn inverse(attributes: &str) -> Option<Inverse> {
@@ -232,10 +253,11 @@ fn scan(source: &str, file: &ModelFile) -> Vec<ScannedModel> {
 
     while let Some(found) = find_word(&source[from..], "@Model") {
         let at = from + found + "@Model".len();
-        from = at;
 
+        // Every later `@Model` would search a shorter stretch of the same text and find no class
+        // either, and searching again from each one is quadratic in the source.
         let Some((name, body_start)) = class_after(source, at) else {
-            continue;
+            break;
         };
         let body_end = matching_brace(source, body_start);
 
