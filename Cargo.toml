@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+clap_complete = "4.6.12"
+clap_mangen = "0.3.4"
+rmcp = { version = "3.12.1", features = ["server", "macros", "transport-io"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "io-std"] }
+expect-test = "1.5.1"
+plist = { version = "1.10.5", default-features = false }
+roxmltree = "0.21.2"
+schemars = "1.2.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# Without it a misspelled lint below only warns, and -D warnings doesn't promote it.
+unknown_lints = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+let_underscore_must_use = "deny"
+map_err_ignore = "deny"
+dbg_macro = "deny"
+todo = "deny"

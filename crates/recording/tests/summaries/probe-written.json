@@ -1,0 +1,83 @@
+{
+  "recording": "../recording/tests/probe-written.jsonl",
+  "scenarios": [
+    {
+      "devices": [
+        {
+          "device": "A",
+          "events": [
+            {
+              "from": 0.75,
+              "text": "iCloud saved counter-1.",
+              "times": 1,
+              "to": 0.75
+            },
+            {
+              "from": 1.5,
+              "text": "iCloud refused counter-2: serverRecordChanged (14).",
+              "times": 1,
+              "to": 1.5
+            },
+            {
+              "from": 1.75,
+              "text": "iCloud refused the whole send: requestRateLimited (7). It asked for a retry after 3.00s.",
+              "times": 1,
+              "to": 1.75
+            },
+            {
+              "from": 2.0,
+              "text": "Fetched a change to counter-3.",
+              "times": 1,
+              "to": 2.0
+            }
+          ],
+          "held": [
+            "counter-1",
+            "counter-3"
+          ],
+          "neverSent": []
+        },
+        {
+          "device": "B",
+          "events": [
+            {
+              "from": 2.25,
+              "text": "Fetched a change to counter-1.",
+              "times": 1,
+              "to": 2.25
+            },
+            {
+              "from": 2.5,
+              "text": "Fetched counter-4's deletion.",
+              "times": 1,
+              "to": 2.5
+            },
+            {
+              "from": 2.75,
+              "text": "The device signed out of iCloud, with counter-5 still unsent.",
+              "times": 1,
+              "to": 2.75
+            },
+            {
+              "from": 3.0,
+              "text": "Fetched the zone's deletion: the user deleted the app's iCloud data from Settings.",
+              "times": 1,
+              "to": 3.0
+            },
+            {
+              "from": 3.25,
+              "text": "The app went to the background.",
+              "times": 1,
+              "to": 3.25
+            }
+          ],
+          "held": [],
+          "neverSent": []
+        }
+      ],
+      "documented": null,
+      "scenario": "writer-check"
+    }
+  ],
+  "schemaVersion": 1
+}

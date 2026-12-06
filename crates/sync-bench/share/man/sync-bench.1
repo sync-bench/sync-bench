@@ -1,0 +1,43 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench \- Tests iCloud sync for Apple apps
+.SH SYNOPSIS
+\fBsync\-bench\fR [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Tests iCloud sync for Apple apps
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH SUBCOMMANDS
+.TP
+sync\-bench\-init(1)
+Set an app up for Sync Bench: the CI step, the agent skill and an AGENTS.md section
+.TP
+sync\-bench\-schema(1)
+Check a CloudKit schema against Production, or plan a deploy to it
+.TP
+sync\-bench\-lint(1)
+Fail on SwiftData models and Core Data model files that CloudKit sync refuses
+.TP
+sync\-bench\-doctor(1)
+Fail when an Xcode project\*(Aqs setup is missing something iCloud sync needs
+.TP
+sync\-bench\-explain(1)
+Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it
+.TP
+sync\-bench\-recording(1)
+Read a recording of what real iCloud did, written by Sync Bench\*(Aqs probe
+.TP
+sync\-bench\-mcp(1)
+Serve every command as an MCP tool on stdin and stdout
+.TP
+sync\-bench\-help(1)
+Print this message or the help of the given subcommand(s)
+.SH VERSION
+v0.1.0

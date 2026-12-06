@@ -1,0 +1,30 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-schema-plan 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench\-schema\-plan \- Show what deploying Development to Production would change, and which changes are permanent
+.SH SYNOPSIS
+\fBsync\-bench schema plan\fR [\fB\-\-team\fR] [\fB\-\-development\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-container\fR|\fB\-\-production\fR> 
+.SH DESCRIPTION
+Show what deploying Development to Production would change, and which changes are permanent
+.SH OPTIONS
+.TP
+\fB\-\-container\fR \fI<ID>\fR
+The iCloud container to read Development and Production from, through `xcrun cktool`. The token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool\*(Aqs keychain
+.TP
+\fB\-\-team\fR \fI<ID>\fR
+The Apple Developer team the container belongs to
+.TP
+\fB\-\-development\fR \fI<FILE>\fR
+An export of Development
+.TP
+\fB\-\-production\fR \fI<FILE>\fR
+An export of Production
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH VERSION
+v0.1.0

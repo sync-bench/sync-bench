@@ -1,0 +1,21 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-recording-summarize 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench\-recording\-summarize \- Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding
+.SH SYNOPSIS
+\fBsync\-bench recording summarize\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIFILE\fR> 
+.SH DESCRIPTION
+Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIFILE\fR>
+The .jsonl file the probe wrote, one event per line
+.SH VERSION
+v0.1.0

@@ -1,0 +1,15 @@
+[package]
+name = "project-doctor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+app-build = { path = "../app-build" }
+plist.workspace = true
+sync-bench-kit = { path = "../sync-bench-kit" }
+
+[lints]
+workspace = true

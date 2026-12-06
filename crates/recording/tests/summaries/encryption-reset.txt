@@ -1,0 +1,9 @@
+Recording ../../apple/probe/recordings/encryptionReset.jsonl
+
+encryptionReset, on device A.
+Written from Apple's documentation, not observed: https://developer.apple.com/documentation/cloudkit/encrypting-user-data
+
+  A
+    0.00s  iCloud refused encryption-1: zoneNotFound (26).
+    0.00s  Fetched the zone's deletion: the user reset their encrypted data, which is lost for good.
+    Ends holding nothing.

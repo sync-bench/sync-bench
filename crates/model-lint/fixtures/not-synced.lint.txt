@@ -1,0 +1,1 @@
+Found no models that sync through CloudKit. Skipped 1 SwiftData model, because the app turns SwiftData's CloudKit sync off with `cloudKitDatabase: .none`. Skipped 1 Core Data model, because the app never creates an NSPersistentCloudKitContainer.

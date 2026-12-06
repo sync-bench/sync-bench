@@ -1,0 +1,4 @@
+error[lint.path-unreadable]: Couldn't read the app's source: ../model-lint/fixtures/missing
+  The path is missing, or a file or folder in it can't be opened by this user.
+  Cause: no such file or folder
+  Next: Pass the folder holding the app's Swift files or its .xcdatamodeld, and check it's readable.

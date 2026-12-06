@@ -1,0 +1,1 @@
+error: Couldn't read the schema file: ../schema-check/fixtures/missing.ckdb. The file is missing, or this user can't open it. Cause: No such file or directory (os error 2). Next: Check the path, and that the file exists and is readable. [schema.file-unreadable]

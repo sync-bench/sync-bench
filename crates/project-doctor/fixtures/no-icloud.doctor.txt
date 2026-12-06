@@ -1,0 +1,7 @@
+Found no target that turns on iCloud in ../project-doctor/fixtures/no-icloud.
+
+error[doctor.icloud-missing]: No target's Release configuration names entitlements that turn on iCloud.
+  The app has no iCloud container, so nothing it saves leaves the device.
+  Fix: Add the iCloud capability to the app target in Signing & Capabilities, tick CloudKit and pick a container.
+  Apple calls this: Configuring iCloud services
+  More: https://syncbench.dev/rules/doctor-icloud-missing

@@ -1,0 +1,22 @@
+# A step to add to your Bitrise workflow after xcode-archive, with check.sh committed at
+# scripts/sync-bench-check.sh. Add SYNC_BENCH_CKTOOL_TOKEN under Secrets.
+format_version: "13"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+
+app:
+  envs:
+    - SYNC_BENCH_CONTAINER: iCloud.com.example.app
+    - SYNC_BENCH_TEAM: ABCDE12345
+    - SYNC_BENCH_APP: App/Schema.ckdb
+
+workflows:
+  archive:
+    steps:
+      # ...your git-clone, signing and xcode-archive steps...
+      - script@1:
+          title: Sync Bench schema check
+          inputs:
+            - content: |
+                #!/usr/bin/env bash
+                set -euo pipefail
+                SYNC_BENCH_BUILD="$BITRISE_XCARCHIVE_PATH" ./scripts/sync-bench-check.sh

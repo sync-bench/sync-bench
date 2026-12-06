@@ -1,0 +1,11 @@
+Would set up 3 files for Sync Bench in fixtures/app.
+
+  would write .github/workflows/schema-check.yml
+  would write .agents/skills/sync-bench/SKILL.md
+  would add a Sync Bench section to AGENTS.md
+
+Next:
+  - Add a CloudKit management token to the secrets in GitHub Actions, as https://syncbench.dev/ci/github-actions shows.
+  - If the app ships a CloudKit schema file, name it as `app` in .github/workflows/schema-check.yml, so the check reads it rather than Development.
+
+Doctor: Checked the iCloud setup of 1 target, and found nothing missing.

@@ -1,0 +1,127 @@
+{
+  "findings": [
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "CloudKit can't keep a value unique across devices that save offline, so it refuses the constraint.",
+      "code": "lint.unique-constraint",
+      "file": "Models/Trip.swift",
+      "fix": "Remove `.unique` or `#Unique`, and merge duplicates in code after a sync instead.",
+      "line": 6,
+      "page": "https://syncbench.dev/rules/lint-unique-constraint",
+      "severity": "error",
+      "what": "Models/Trip.swift:6: `Trip.code` is marked unique."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "A record from an older version of the app, or one only half synced, can arrive without it.",
+      "code": "lint.attribute-required-without-default",
+      "file": "Models/Trip.swift",
+      "fix": "Make it optional, or give it a default value where it's declared.",
+      "line": 7,
+      "page": "https://syncbench.dev/rules/lint-attribute-required-without-default",
+      "severity": "error",
+      "what": "Models/Trip.swift:7: `Trip.name` isn't optional and has no default value."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "Related records sync one at a time and in any order, so one can arrive before what it points to.",
+      "code": "lint.relationship-required",
+      "file": "Models/Trip.swift",
+      "fix": "Make its type optional with `?`, and handle nil where it's read.",
+      "line": 10,
+      "page": "https://syncbench.dev/rules/lint-relationship-required",
+      "severity": "error",
+      "what": "Models/Trip.swift:10: `Trip.stops` is a relationship that isn't optional."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "A delete made on another device has already happened by the time it syncs, so it can't be refused.",
+      "code": "lint.relationship-deny-delete",
+      "file": "Models/Trip.swift",
+      "fix": "Use `.nullify` or `.cascade` as its delete rule.",
+      "line": 10,
+      "page": "https://syncbench.dev/rules/lint-relationship-deny-delete",
+      "severity": "error",
+      "what": "Models/Trip.swift:10: `Trip.stops` uses the Deny delete rule."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "CloudKit stores a relationship from both ends, so it needs the inverse to keep them in step.",
+      "code": "lint.relationship-without-inverse",
+      "file": "Models/Trip.swift",
+      "fix": "Add a property on `Guide` that points back to `Trip`, and name the pair with `@Relationship(inverse:)` on one side.",
+      "line": 11,
+      "page": "https://syncbench.dev/rules/lint-relationship-without-inverse",
+      "severity": "error",
+      "what": "Models/Trip.swift:11: `Trip.guide` points to `Guide` and has no inverse."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "CloudKit can't keep a value unique across devices that save offline, so it refuses the constraint.",
+      "code": "lint.unique-constraint",
+      "file": "Models/Trip.swift",
+      "fix": "Remove `.unique` or `#Unique`, and merge duplicates in code after a sync instead.",
+      "line": 23,
+      "page": "https://syncbench.dev/rules/lint-unique-constraint",
+      "severity": "error",
+      "what": "Models/Trip.swift:23: `Stop` declares a uniqueness constraint."
+    },
+    {
+      "appleTerm": "Creating a Core Data Model for CloudKit",
+      "breaks": "A record from an older version of the app, or one only half synced, can arrive without it.",
+      "code": "lint.attribute-required-without-default",
+      "file": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents",
+      "fix": "Tick Optional on the attribute, or give it a default value.",
+      "line": 4,
+      "page": "https://syncbench.dev/rules/lint-attribute-required-without-default",
+      "severity": "error",
+      "what": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents:4: `Book.isbn` isn't optional and has no default value."
+    },
+    {
+      "appleTerm": "Creating a Core Data Model for CloudKit",
+      "breaks": "Related records sync one at a time and in any order, so one can arrive before what it points to.",
+      "code": "lint.relationship-required",
+      "file": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents",
+      "fix": "Tick Optional on the relationship.",
+      "line": 8,
+      "page": "https://syncbench.dev/rules/lint-relationship-required",
+      "severity": "error",
+      "what": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents:8: `Book.shelf` is a relationship that isn't optional."
+    },
+    {
+      "appleTerm": "Creating a Core Data Model for CloudKit",
+      "breaks": "CloudKit stores a relationship from both ends, so it needs the inverse to keep them in step.",
+      "code": "lint.relationship-without-inverse",
+      "file": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents",
+      "fix": "Add a relationship on `Shelf` back to `Book`, and set it as this one's Inverse in the model editor.",
+      "line": 8,
+      "page": "https://syncbench.dev/rules/lint-relationship-without-inverse",
+      "severity": "error",
+      "what": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents:8: `Book.shelf` points to `Shelf` and has no inverse."
+    },
+    {
+      "appleTerm": "Creating a Core Data Model for CloudKit",
+      "breaks": "A delete made on another device has already happened by the time it syncs, so it can't be refused.",
+      "code": "lint.relationship-deny-delete",
+      "file": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents",
+      "fix": "Set its Delete Rule to Nullify or Cascade in the model editor.",
+      "line": 8,
+      "page": "https://syncbench.dev/rules/lint-relationship-deny-delete",
+      "severity": "error",
+      "what": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents:8: `Book.shelf` uses the Deny delete rule."
+    },
+    {
+      "appleTerm": "Creating a Core Data Model for CloudKit",
+      "breaks": "CloudKit can't keep a value unique across devices that save offline, so it refuses the constraint.",
+      "code": "lint.unique-constraint",
+      "file": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents",
+      "fix": "Remove the constraint from the entity in the model editor, and merge duplicates in code after a sync instead.",
+      "line": 9,
+      "page": "https://syncbench.dev/rules/lint-unique-constraint",
+      "severity": "error",
+      "what": "Shelf.xcdatamodeld/Shelf 2.xcdatamodel/contents:9: `Book` declares a uniqueness constraint."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "Found 11 problems in 5 models that CloudKit sync refuses. With sync turned on, the app's store fails to load until each is fixed."
+}

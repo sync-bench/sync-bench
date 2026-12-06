@@ -1,0 +1,103 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		PROJECT /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = PROJECT_CONFIGS;
+			targets = (
+				NOTES_TARGET,
+				NOTESMAC_TARGET,
+			);
+		};
+		PROJECT_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				PROJECT_DEBUG,
+				PROJECT_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		PROJECT_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		PROJECT_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		NOTES_TARGET /* Notes */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = NOTES_CONFIGS;
+			name = Notes;
+			productType = "com.apple.product-type.application";
+		};
+		NOTES_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				NOTES_DEBUG,
+				NOTES_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		NOTES_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Notes/Notes.entitlements;
+				INFOPLIST_FILE = Notes/Info.plist;
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		NOTES_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Notes/Notes.entitlements;
+				INFOPLIST_FILE = Notes/Info.plist;
+				SDKROOT = iphoneos;
+				NOTES_CONTAINER = iCloud.dev.example.archive;
+			};
+			name = Release;
+		};
+		NOTESMAC_TARGET /* NotesMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = NOTESMAC_CONFIGS;
+			name = NotesMac;
+			productType = "com.apple.product-type.application";
+		};
+		NOTESMAC_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				NOTESMAC_DEBUG,
+				NOTESMAC_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		NOTESMAC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NotesMac/NotesMac.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		NOTESMAC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NotesMac/NotesMac.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+	};
+	rootObject = PROJECT;
+}

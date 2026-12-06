@@ -1,0 +1,806 @@
+[
+  {
+    "code": 1,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit hit an error inside itself that it can't recover from.",
+    "name": "internalError",
+    "next": "File a bug report with Apple that includes the error log, as Apple's documentation asks.",
+    "objc": "CKErrorInternalError",
+    "page": "https://syncbench.dev/errors/internal-error",
+    "slug": "internal-error",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.internalError",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/internalerror"
+      }
+    ],
+    "swift": "CKError.Code.internalError",
+    "why": "Apple calls it nonrecoverable and gives no cause beyond that."
+  },
+  {
+    "code": 2,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "An operation finished, but some of its items failed.",
+    "name": "partialFailure",
+    "next": "Read the per-item errors in partialErrorsByItemID and handle each failed item by its own code.",
+    "objc": "CKErrorPartialFailure",
+    "page": "https://syncbench.dev/errors/partial-failure",
+    "slug": "partial-failure",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.partialFailure",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/partialfailure"
+      },
+      {
+        "title": "Apple, CKError.partialErrorsByItemID",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/partialerrorsbyitemid"
+      }
+    ],
+    "swift": "CKError.Code.partialFailure",
+    "why": "Each failed item has its own error. In a custom zone a batch saves all or nothing, so the items that were fine come back as batchRequestFailed."
+  },
+  {
+    "code": 3,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "The device has no network.",
+    "name": "networkUnavailable",
+    "next": "Wait for the network to come back, then send again. Apple says you can retry at once, with a backoff so the same operation isn't tried over and over.",
+    "objc": "CKErrorNetworkUnavailable",
+    "page": "https://syncbench.dev/errors/network-unavailable",
+    "slug": "network-unavailable",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.networkUnavailable",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/networkunavailable"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      }
+    ],
+    "swift": "CKError.Code.networkUnavailable",
+    "why": "There's no connection, so the request never reached CloudKit."
+  },
+  {
+    "code": 4,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "The device has a network, but CloudKit can't be reached on it.",
+    "name": "networkFailure",
+    "next": "Retry with a backoff, so the same operation isn't sent over and over.",
+    "objc": "CKErrorNetworkFailure",
+    "page": "https://syncbench.dev/errors/network-failure",
+    "slug": "network-failure",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.networkFailure",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/networkfailure"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      }
+    ],
+    "swift": "CKError.Code.networkFailure",
+    "why": "The connection is up, and CloudKit didn't answer through it."
+  },
+  {
+    "code": 5,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The app used a container that's unknown, or that it isn't allowed to use.",
+    "name": "badContainer",
+    "next": "Check the container ID in code against the iCloud containers in the app's entitlements. `sync-bench doctor` compares the two.",
+    "objc": "CKErrorBadContainer",
+    "page": "https://syncbench.dev/errors/bad-container",
+    "slug": "bad-container",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.badContainer",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/badcontainer"
+      }
+    ],
+    "swift": "CKError.Code.badContainer",
+    "why": "The container ID doesn't name a container, or the app isn't entitled to it."
+  },
+  {
+    "code": 6,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "CloudKit is unavailable.",
+    "name": "serviceUnavailable",
+    "next": "Wait the number of seconds in the error's retry-after value, then try again.",
+    "objc": "CKErrorServiceUnavailable",
+    "page": "https://syncbench.dev/errors/service-unavailable",
+    "slug": "service-unavailable",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.serviceUnavailable",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/serviceunavailable"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      },
+      {
+        "title": "Apple, CKError.retryAfterSeconds",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/retryafterseconds"
+      }
+    ],
+    "swift": "CKError.Code.serviceUnavailable",
+    "why": "Apple gives no cause beyond the service being unavailable."
+  },
+  {
+    "code": 7,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "CloudKit is limiting how fast the app can send requests.",
+    "name": "requestRateLimited",
+    "next": "Wait the number of seconds in the error's retry-after value before trying again.",
+    "objc": "CKErrorRequestRateLimited",
+    "page": "https://syncbench.dev/errors/request-rate-limited",
+    "slug": "request-rate-limited",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.requestRateLimited",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/requestratelimited"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      },
+      {
+        "title": "Apple, CKError.retryAfterSeconds",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/retryafterseconds"
+      }
+    ],
+    "swift": "CKError.Code.requestRateLimited",
+    "why": "The app sent more requests than CloudKit will take in a short time."
+  },
+  {
+    "code": 8,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The app is missing an entitlement CloudKit needs.",
+    "name": "missingEntitlement",
+    "next": "Turn on iCloud with CloudKit under Signing & Capabilities and pick the container. `sync-bench doctor` checks each target's Release entitlements for this.",
+    "objc": "CKErrorMissingEntitlement",
+    "page": "https://syncbench.dev/errors/missing-entitlement",
+    "slug": "missing-entitlement",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.missingEntitlement",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/missingentitlement"
+      }
+    ],
+    "swift": "CKError.Code.missingEntitlement",
+    "why": "The signed app doesn't carry the iCloud entitlement with CloudKit and its container."
+  },
+  {
+    "code": 9,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "CloudKit can't authenticate the user.",
+    "name": "notAuthenticated",
+    "next": "Check the container's account status and sync once the user is signed in to iCloud.",
+    "objc": "CKErrorNotAuthenticated",
+    "page": "https://syncbench.dev/errors/not-authenticated",
+    "slug": "not-authenticated",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.notAuthenticated",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/notauthenticated"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      }
+    ],
+    "swift": "CKError.Code.notAuthenticated",
+    "why": "CloudKit couldn't confirm who the user is, so it won't act for them."
+  },
+  {
+    "code": 10,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The user doesn't have permission to save or fetch this data.",
+    "name": "permissionFailure",
+    "next": "Tell the user they can't do this. Apple calls it nonrecoverable, so don't retry.",
+    "objc": "CKErrorPermissionFailure",
+    "page": "https://syncbench.dev/errors/permission-failure",
+    "slug": "permission-failure",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.permissionFailure",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/permissionfailure"
+      }
+    ],
+    "swift": "CKError.Code.permissionFailure",
+    "why": "Usually in the public database: the record type has security roles that leave the user out, or the app is accepting a share the user wasn't invited to."
+  },
+  {
+    "code": 11,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The record doesn't exist on the server.",
+    "name": "unknownItem",
+    "next": "Drop the server copy kept for the record, then save it fresh if the device still has its data, as Apple's sample sync engine does.",
+    "objc": "CKErrorUnknownItem",
+    "page": "https://syncbench.dev/errors/unknown-item",
+    "slug": "unknown-item",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.unknownItem",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/unknownitem"
+      },
+      {
+        "title": "Apple, sample-cloudkit-sync-engine, SyncedDatabase.swift",
+        "url": "https://github.com/apple/sample-cloudkit-sync-engine"
+      }
+    ],
+    "swift": "CKError.Code.unknownItem",
+    "why": "It was never saved there, or it was deleted, possibly from another device."
+  },
+  {
+    "code": 12,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": "https://syncbench.dev/guides/cloudkit-schema-production",
+    "means": "The request held something CloudKit won't accept.",
+    "name": "invalidArguments",
+    "next": "Read the error's userInfo for the detail. If it names a type or field, deploy the schema to Production. `sync-bench schema check` finds that gap before a release.",
+    "objc": "CKErrorInvalidArguments",
+    "page": "https://syncbench.dev/errors/invalid-arguments",
+    "slug": "invalid-arguments",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.invalidArguments",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/invalidarguments"
+      },
+      {
+        "title": "Apple Developer Forums, thread 110743",
+        "url": "https://developer.apple.com/forums/thread/110743"
+      },
+      {
+        "title": "Apple Developer Forums, thread 749729",
+        "url": "https://developer.apple.com/forums/thread/749729"
+      }
+    ],
+    "swift": "CKError.Code.invalidArguments",
+    "why": "The error's userInfo says what. A common cause is a TestFlight or App Store build saving a record type or field that Production's schema lacks, which the server reports as \"Cannot create new type\" or \"Cannot create or modify field\" in the production schema."
+  },
+  {
+    "code": 13,
+    "deprecated": true,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit cut a query's results short.",
+    "name": "resultsTruncated",
+    "next": "Nothing on a current system. Code that checks for it can drop the check.",
+    "objc": "CKErrorResultsTruncated",
+    "page": "https://syncbench.dev/errors/results-truncated",
+    "slug": "results-truncated",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.resultsTruncated",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/resultstruncated"
+      }
+    ],
+    "swift": "CKError.Code.resultsTruncated",
+    "why": "Apple deprecated the code with the note \"Will not be returned\", from iOS 10 and macOS 10.12."
+  },
+  {
+    "code": 14,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit refused a save because the server has a newer version of the record.",
+    "name": "serverRecordChanged",
+    "next": "Merge the changes into the server's copy of the record, which the error's userInfo carries, and save that. Merging into the client or ancestor copy fails again, because those carry the old change tag.",
+    "objc": "CKErrorServerRecordChanged",
+    "page": "https://syncbench.dev/errors/server-record-changed",
+    "slug": "server-record-changed",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.serverRecordChanged",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/serverrecordchanged"
+      }
+    ],
+    "swift": "CKError.Code.serverRecordChanged",
+    "why": "The record changed on the server after this device last fetched it, so the save would overwrite that change."
+  },
+  {
+    "code": 15,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit rejected the request.",
+    "name": "serverRejectedRequest",
+    "next": "Don't retry the same request. Log the error's userInfo and server message to find what CloudKit objected to.",
+    "objc": "CKErrorServerRejectedRequest",
+    "page": "https://syncbench.dev/errors/server-rejected-request",
+    "slug": "server-rejected-request",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.serverRejectedRequest",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/serverrejectedrequest"
+      }
+    ],
+    "swift": "CKError.Code.serverRejectedRequest",
+    "why": "Apple calls it nonrecoverable and gives no cause beyond that."
+  },
+  {
+    "code": 16,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The system can't find the file behind an asset.",
+    "name": "assetFileNotFound",
+    "next": "Keep an asset's file in place until its save finishes.",
+    "objc": "CKErrorAssetFileNotFound",
+    "page": "https://syncbench.dev/errors/asset-file-not-found",
+    "slug": "asset-file-not-found",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.assetFileNotFound",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/assetfilenotfound"
+      }
+    ],
+    "swift": "CKError.Code.assetFileNotFound",
+    "why": "An asset points at a file on disk, and there was no file at that path when CloudKit went to read it."
+  },
+  {
+    "code": 17,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "An asset's file changed while it was being saved.",
+    "name": "assetFileModified",
+    "next": "Don't write to an asset's file during a save. Copy it somewhere nothing else writes, and save the copy.",
+    "objc": "CKErrorAssetFileModified",
+    "page": "https://syncbench.dev/errors/asset-file-modified",
+    "slug": "asset-file-modified",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.assetFileModified",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/assetfilemodified"
+      }
+    ],
+    "swift": "CKError.Code.assetFileModified",
+    "why": "Something wrote to the file between the save starting and CloudKit reading it."
+  },
+  {
+    "code": 18,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "This version of the app is older than the oldest version CloudKit allows.",
+    "name": "incompatibleVersion",
+    "next": "The user needs to update the app.",
+    "objc": "CKErrorIncompatibleVersion",
+    "page": "https://syncbench.dev/errors/incompatible-version",
+    "slug": "incompatible-version",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.incompatibleVersion",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/incompatibleversion"
+      }
+    ],
+    "swift": "CKError.Code.incompatibleVersion",
+    "why": "CloudKit only takes requests from versions of the app at or after a minimum, and this one is older."
+  },
+  {
+    "code": 19,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The server refused the request because it breaks a unique constraint.",
+    "name": "constraintViolation",
+    "next": "Read the error's userInfo for the value that clashed, and save with a different one.",
+    "objc": "CKErrorConstraintViolation",
+    "page": "https://syncbench.dev/errors/constraint-violation",
+    "slug": "constraint-violation",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.constraintViolation",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/constraintviolation"
+      }
+    ],
+    "swift": "CKError.Code.constraintViolation",
+    "why": "Something in the request has to be unique on the server, and the server already has it."
+  },
+  {
+    "code": 20,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The operation was cancelled.",
+    "name": "operationCancelled",
+    "next": "Usually nothing. If the work still matters, run it again.",
+    "objc": "CKErrorOperationCancelled",
+    "page": "https://syncbench.dev/errors/operation-cancelled",
+    "slug": "operation-cancelled",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.operationCancelled",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/operationcancelled"
+      }
+    ],
+    "swift": "CKError.Code.operationCancelled",
+    "why": "The app, or the system on its behalf, cancelled it before it finished."
+  },
+  {
+    "code": 21,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The change token the app sent has expired.",
+    "name": "changeTokenExpired",
+    "next": "Throw the token away and fetch changes again without one, which starts from the beginning.",
+    "objc": "CKErrorChangeTokenExpired",
+    "page": "https://syncbench.dev/errors/change-token-expired",
+    "slug": "change-token-expired",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.changeTokenExpired",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/changetokenexpired"
+      }
+    ],
+    "swift": "CKError.Code.changeTokenExpired",
+    "why": "Apple gives no cause beyond the token expiring."
+  },
+  {
+    "code": 22,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The whole batch was refused because another item in it failed.",
+    "name": "batchRequestFailed",
+    "next": "Find the per-item errors that aren't batchRequestFailed, handle those, then send every item in the batch again.",
+    "objc": "CKErrorBatchRequestFailed",
+    "page": "https://syncbench.dev/errors/batch-request-failed",
+    "slug": "batch-request-failed",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.batchRequestFailed",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/batchrequestfailed"
+      },
+      {
+        "title": "Apple, CKError.partialErrorsByItemID",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/partialerrorsbyitemid"
+      }
+    ],
+    "swift": "CKError.Code.batchRequestFailed",
+    "why": "In a custom zone a batch saves all or nothing, so one failing item fails the rest with this code."
+  },
+  {
+    "code": 23,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "The server is too busy to handle an operation on this zone.",
+    "name": "zoneBusy",
+    "next": "Wait the error's retry-after seconds, or a few seconds when it has none, and double the wait each time it happens again.",
+    "objc": "CKErrorZoneBusy",
+    "page": "https://syncbench.dev/errors/zone-busy",
+    "slug": "zone-busy",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.zoneBusy",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/zonebusy"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      },
+      {
+        "title": "Apple, CKError.retryAfterSeconds",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/retryafterseconds"
+      }
+    ],
+    "swift": "CKError.Code.zoneBusy",
+    "why": "Other requests are contending for the same zone on the server."
+  },
+  {
+    "code": 24,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The operation can't run in the database it was sent to.",
+    "name": "badDatabase",
+    "next": "Send the operation to a database that supports it.",
+    "objc": "CKErrorBadDatabase",
+    "page": "https://syncbench.dev/errors/bad-database",
+    "slug": "bad-database",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.badDatabase",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/baddatabase"
+      }
+    ],
+    "swift": "CKError.Code.badDatabase",
+    "why": "It went to the wrong database: for example, a share operation sent to the public database, or a zone created in the shared database."
+  },
+  {
+    "code": 25,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "Saving a record went over a storage quota.",
+    "name": "quotaExceeded",
+    "next": "In the private database, tell the user to manage their storage in iCloud settings, and stop resending until a save goes through. In the public database, check the container's storage in CloudKit Console.",
+    "objc": "CKErrorQuotaExceeded",
+    "page": "https://syncbench.dev/errors/quota-exceeded",
+    "slug": "quota-exceeded",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.quotaExceeded",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/quotaexceeded"
+      }
+    ],
+    "swift": "CKError.Code.quotaExceeded",
+    "why": "Whose storage is full depends on the database: in the private database it's the user's iCloud, in the shared database it's the zone owner's, and in the public database it's your app's container."
+  },
+  {
+    "code": 26,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The record zone doesn't exist.",
+    "name": "zoneNotFound",
+    "next": "Create the zone again and save the device's records into it, as Apple's sample sync engine does.",
+    "objc": "CKErrorZoneNotFound",
+    "page": "https://syncbench.dev/errors/zone-not-found",
+    "slug": "zone-not-found",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.zoneNotFound",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/zonenotfound"
+      },
+      {
+        "title": "Apple, sample-cloudkit-sync-engine, SyncedDatabase.swift",
+        "url": "https://github.com/apple/sample-cloudkit-sync-engine"
+      }
+    ],
+    "swift": "CKError.Code.zoneNotFound",
+    "why": "It was never created, or it was deleted. When the user reset their encrypted data, the error's userInfo says so under CKErrorUserDidResetEncryptedDataKey."
+  },
+  {
+    "code": 27,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The request is bigger than CloudKit allows.",
+    "name": "limitExceeded",
+    "next": "Split the operation in half and send both halves, as Apple says to.",
+    "objc": "CKErrorLimitExceeded",
+    "page": "https://syncbench.dev/errors/limit-exceeded",
+    "slug": "limit-exceeded",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.limitExceeded",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/limitexceeded"
+      }
+    ],
+    "swift": "CKError.Code.limitExceeded",
+    "why": "Apple's guideline is 400 records or shares per operation and 2 MB per request, not counting assets, and says the server can change its limits at any time."
+  },
+  {
+    "code": 28,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The user deleted the record zone from the Settings app.",
+    "name": "userDeletedZone",
+    "next": "Don't recreate the zone and upload the data again without asking the user, since they removed it on purpose.",
+    "objc": "CKErrorUserDeletedZone",
+    "page": "https://syncbench.dev/errors/user-deleted-zone",
+    "slug": "user-deleted-zone",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.userDeletedZone",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/userdeletedzone"
+      }
+    ],
+    "swift": "CKError.Code.userDeletedZone",
+    "why": "The user chose to remove this data from iCloud."
+  },
+  {
+    "code": 29,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "A share has too many participants.",
+    "name": "tooManyParticipants",
+    "next": "Remove some participants, then try again.",
+    "objc": "CKErrorTooManyParticipants",
+    "page": "https://syncbench.dev/errors/too-many-participants",
+    "slug": "too-many-participants",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.tooManyParticipants",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/toomanyparticipants"
+      }
+    ],
+    "swift": "CKError.Code.tooManyParticipants",
+    "why": "CloudKit generally allows at most 100 participants on a share, and Apple says the limit can change."
+  },
+  {
+    "code": 30,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The record is already in a share.",
+    "name": "alreadyShared",
+    "next": "Use the share that already covers the record.",
+    "objc": "CKErrorAlreadyShared",
+    "page": "https://syncbench.dev/errors/already-shared",
+    "slug": "already-shared",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.alreadyShared",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/alreadyshared"
+      }
+    ],
+    "swift": "CKError.Code.alreadyShared",
+    "why": "A record can be in only one share at a time: it already has a share, its parent has one, or one of its children has one."
+  },
+  {
+    "code": 31,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit can't find the record a reference points to.",
+    "name": "referenceViolation",
+    "next": "Save the target record before the record that points to it, or remove the reference.",
+    "objc": "CKErrorReferenceViolation",
+    "page": "https://syncbench.dev/errors/reference-violation",
+    "slug": "reference-violation",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.referenceViolation",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/referenceviolation"
+      }
+    ],
+    "swift": "CKError.Code.referenceViolation",
+    "why": "Apple gives no cause beyond the target being missing."
+  },
+  {
+    "code": 32,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "CloudKit refused the request because the account is managed and restricted.",
+    "name": "managedAccountRestricted",
+    "next": "Don't retry. Tell the user sync isn't available for this account.",
+    "objc": "CKErrorManagedAccountRestricted",
+    "page": "https://syncbench.dev/errors/managed-account-restricted",
+    "slug": "managed-account-restricted",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.managedAccountRestricted",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/managedaccountrestricted"
+      }
+    ],
+    "swift": "CKError.Code.managedAccountRestricted",
+    "why": "The system restricts CloudKit for this account. Apple calls it nonrecoverable."
+  },
+  {
+    "code": 33,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The user isn't a participant of the share yet.",
+    "name": "participantMayNeedVerification",
+    "next": "Open the share URL so the user can verify the address or number they were invited with.",
+    "objc": "CKErrorParticipantMayNeedVerification",
+    "page": "https://syncbench.dev/errors/participant-may-need-verification",
+    "slug": "participant-may-need-verification",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.participantMayNeedVerification",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/participantmayneedverification"
+      }
+    ],
+    "swift": "CKError.Code.participantMayNeedVerification",
+    "why": "The share invited an email address or phone number that isn't linked to the user's iCloud account."
+  },
+  {
+    "code": 34,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The connection dropped before CloudKit's response arrived.",
+    "name": "serverResponseLost",
+    "next": "Retry if running the operation twice is harmless. Otherwise check the server first to see whether it went through.",
+    "objc": "CKErrorServerResponseLost",
+    "page": "https://syncbench.dev/errors/server-response-lost",
+    "slug": "server-response-lost",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.serverResponseLost",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/serverresponselost"
+      }
+    ],
+    "swift": "CKError.Code.serverResponseLost",
+    "why": "The request may or may not have gone through."
+  },
+  {
+    "code": 35,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The system can't access an asset.",
+    "name": "assetNotAvailable",
+    "next": "Apple gives no steps for this code. Log the error's userInfo, which may say more.",
+    "objc": "CKErrorAssetNotAvailable",
+    "page": "https://syncbench.dev/errors/asset-not-available",
+    "slug": "asset-not-available",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.assetNotAvailable",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/assetnotavailable"
+      }
+    ],
+    "swift": "CKError.Code.assetNotAvailable",
+    "why": "Apple gives no cause beyond the asset being unavailable."
+  },
+  {
+    "code": 36,
+    "deprecated": false,
+    "engineRetries": true,
+    "guide": null,
+    "means": "The user's iCloud account is signed in but not ready for CloudKit yet.",
+    "name": "accountTemporarilyUnavailable",
+    "next": "Don't delete cached data and don't queue more operations. Listen for the account-changed notification, and retry once the status is available.",
+    "objc": "CKErrorAccountTemporarilyUnavailable",
+    "page": "https://syncbench.dev/errors/account-temporarily-unavailable",
+    "slug": "account-temporarily-unavailable",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.accountTemporarilyUnavailable",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/accounttemporarilyunavailable"
+      },
+      {
+        "title": "Apple, CKSyncEngine, Error Handling",
+        "url": "https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5"
+      }
+    ],
+    "swift": "CKError.Code.accountTemporarilyUnavailable",
+    "why": "The account is available but still getting ready, and its status reads temporarilyUnavailable."
+  },
+  {
+    "code": 37,
+    "deprecated": false,
+    "engineRetries": false,
+    "guide": null,
+    "means": "The user is already invited to this share.",
+    "name": "participantAlreadyInvited",
+    "next": "Have the user accept the existing invitation before continuing.",
+    "objc": "CKErrorParticipantAlreadyInvited",
+    "page": "https://syncbench.dev/errors/participant-already-invited",
+    "slug": "participant-already-invited",
+    "sources": [
+      {
+        "title": "Apple, CKError.Code.participantAlreadyInvited",
+        "url": "https://developer.apple.com/documentation/cloudkit/ckerror/code/participantalreadyinvited"
+      }
+    ],
+    "swift": "CKError.Code.participantAlreadyInvited",
+    "why": "They have an invitation they haven't accepted yet."
+  }
+]

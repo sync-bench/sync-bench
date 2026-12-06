@@ -1,0 +1,6 @@
+Deploying Development makes 1 change in Production, and it's permanent.
+
+note[plan.field-added]: Deploying adds field `CD_pinned` to `CD_Note` in Production, as INT64.
+  Permanent: Production never deletes a field or changes its type or encryption.
+  Fix: Check `CD_pinned`'s type and encryption before deploying; if it was only tried out, delete it from Development first.
+  Apple calls this: Deploy Schema Changes

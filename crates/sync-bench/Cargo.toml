@@ -1,0 +1,23 @@
+[package]
+name = "sync-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+cktool = { path = "../cktool" }
+commands = { path = "../commands" }
+sync-bench-kit = { path = "../sync-bench-kit" }
+sync-bench-mcp = { path = "../sync-bench-mcp" }
+
+[dev-dependencies]
+clap_complete.workspace = true
+clap_mangen.workspace = true
+expect-test.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

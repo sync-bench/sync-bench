@@ -1,0 +1,38 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-lint 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench\-lint \- Fail on SwiftData models and Core Data model files that CloudKit sync refuses
+.SH SYNOPSIS
+\fBsync\-bench lint\fR [\fB\-\-json\fR] [\fB\-\-format\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPATH\fR> 
+.SH DESCRIPTION
+Fail on SwiftData models and Core Data model files that CloudKit sync refuses
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-\-format\fR \fI<FORMAT>\fR
+How to print the report: text, json, xcode, a line per finding for Xcode\*(Aqs issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.IP \(bu 2
+xcode
+.IP \(bu 2
+github
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIPATH\fR>
+The app\*(Aqs source folder, or one Swift file or .xcdatamodeld. Folders are searched, skipping hidden ones, build output and dependencies
+.SH VERSION
+v0.1.0

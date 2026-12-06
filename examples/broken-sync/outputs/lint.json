@@ -1,0 +1,39 @@
+{
+  "findings": [
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "CloudKit can't keep a value unique across devices that save offline, so it refuses the constraint.",
+      "code": "lint.unique-constraint",
+      "file": "BrokenSync/Journal.swift",
+      "fix": "Remove `.unique` or `#Unique`, and merge duplicates in code after a sync instead.",
+      "line": 17,
+      "page": "https://syncbench.dev/rules/lint-unique-constraint",
+      "severity": "error",
+      "what": "BrokenSync/Journal.swift:17: `Note.slug` is marked unique."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "Related records sync one at a time and in any order, so one can arrive before what it points to.",
+      "code": "lint.relationship-required",
+      "file": "BrokenSync/Journal.swift",
+      "fix": "Make its type optional with `?`, and handle nil where it's read.",
+      "line": 22,
+      "page": "https://syncbench.dev/rules/lint-relationship-required",
+      "severity": "error",
+      "what": "BrokenSync/Journal.swift:22: `Note.journal` is a relationship that isn't optional."
+    },
+    {
+      "appleTerm": "Syncing model data across a person's devices",
+      "breaks": "CloudKit stores a relationship from both ends, so it needs the inverse to keep them in step.",
+      "code": "lint.relationship-without-inverse",
+      "file": "BrokenSync/Journal.swift",
+      "fix": "Add a property on `Mood` that points back to `Note`, and name the pair with `@Relationship(inverse:)` on one side.",
+      "line": 24,
+      "page": "https://syncbench.dev/rules/lint-relationship-without-inverse",
+      "severity": "error",
+      "what": "BrokenSync/Journal.swift:24: `Note.mood` points to `Mood` and has no inverse."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "Found 3 problems in 3 models that CloudKit sync refuses. With sync turned on, the app's store fails to load until each is fixed."
+}

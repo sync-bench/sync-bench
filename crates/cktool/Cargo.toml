@@ -1,0 +1,14 @@
+[package]
+name = "cktool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+schema-check = { path = "../schema-check" }
+sync-bench-kit = { path = "../sync-bench-kit" }
+
+[lints]
+workspace = true

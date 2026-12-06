@@ -1,0 +1,19 @@
+Found 3 problems in 3 models that CloudKit sync refuses. With sync turned on, the app's store fails to load until each is fixed.
+
+error[lint.unique-constraint]: BrokenSync/Journal.swift:17: `Note.slug` is marked unique.
+  CloudKit can't keep a value unique across devices that save offline, so it refuses the constraint.
+  Fix: Remove `.unique` or `#Unique`, and merge duplicates in code after a sync instead.
+  Apple calls this: Syncing model data across a person's devices
+  More: https://syncbench.dev/rules/lint-unique-constraint
+
+error[lint.relationship-required]: BrokenSync/Journal.swift:22: `Note.journal` is a relationship that isn't optional.
+  Related records sync one at a time and in any order, so one can arrive before what it points to.
+  Fix: Make its type optional with `?`, and handle nil where it's read.
+  Apple calls this: Syncing model data across a person's devices
+  More: https://syncbench.dev/rules/lint-relationship-required
+
+error[lint.relationship-without-inverse]: BrokenSync/Journal.swift:24: `Note.mood` points to `Mood` and has no inverse.
+  CloudKit stores a relationship from both ends, so it needs the inverse to keep them in step.
+  Fix: Add a property on `Mood` that points back to `Note`, and name the pair with `@Relationship(inverse:)` on one side.
+  Apple calls this: Syncing model data across a person's devices
+  More: https://syncbench.dev/rules/lint-relationship-without-inverse

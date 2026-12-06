@@ -1,0 +1,18 @@
+Recording ../recording/tests/probe-written.jsonl
+
+writer-check, on devices A and B.
+
+  A
+    0.75s  iCloud saved counter-1.
+    1.50s  iCloud refused counter-2: serverRecordChanged (14).
+    1.75s  iCloud refused the whole send: requestRateLimited (7). It asked for a retry after 3.00s.
+    2.00s  Fetched a change to counter-3.
+    Ends holding counter-1 and counter-3.
+
+  B
+    2.25s  Fetched a change to counter-1.
+    2.50s  Fetched counter-4's deletion.
+    2.75s  The device signed out of iCloud, with counter-5 still unsent.
+    3.00s  Fetched the zone's deletion: the user deleted the app's iCloud data from Settings.
+    3.25s  The app went to the background.
+    Ends holding nothing.

@@ -1,0 +1,69 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		PROJECT /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = PROJECT_CONFIGS;
+			targets = (
+				APP_TARGET,
+			);
+		};
+		PROJECT_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				PROJECT_DEBUG,
+				PROJECT_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		PROJECT_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		PROJECT_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		APP_TARGET /* App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = APP_CONFIGS;
+			name = App;
+			productType = "com.apple.product-type.application";
+		};
+		APP_CONFIGS = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				APP_DEBUG,
+				APP_RELEASE,
+			);
+			defaultConfigurationName = Release;
+		};
+		APP_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				DEVELOPMENT_TEAM = EXAMPLE123;
+			};
+			name = Debug;
+		};
+		APP_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				DEVELOPMENT_TEAM = EXAMPLE123;
+			};
+			name = Release;
+		};
+	};
+	rootObject = PROJECT;
+}

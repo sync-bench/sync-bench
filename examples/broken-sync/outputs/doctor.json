@@ -1,0 +1,28 @@
+{
+  "findings": [
+    {
+      "appleTerm": "APS Environment Entitlement",
+      "breaks": "CloudKit can't tell the app about a change, so another device's edits arrive only when the app next fetches on its own.",
+      "code": "doctor.push-missing",
+      "file": null,
+      "fix": "Add the Push Notifications capability to the target.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/doctor-push-missing",
+      "severity": "error",
+      "what": "BrokenSync: `BrokenSync/BrokenSync.entitlements` has no `aps-environment` entitlement."
+    },
+    {
+      "appleTerm": "iCloud Container Environment",
+      "breaks": "App Store Connect refuses the upload, and a Mac build shipped outside the store syncs with Development, apart from every user on Production.",
+      "code": "build.icloud-environment-not-production",
+      "file": null,
+      "fix": "Set `com.apple.developer.icloud-container-environment` to `Production` in the app's entitlements, or export the archive with `iCloudContainerEnvironment` set to `Production`.",
+      "line": null,
+      "page": "https://syncbench.dev/rules/build-icloud-environment-not-production",
+      "severity": "error",
+      "what": "BrokenSync: The build's iCloud environment entitlement is `Development`, not `Production`."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "Found 2 problems in the iCloud setup of 1 target."
+}

@@ -1,0 +1,10 @@
+{
+  "error": {
+    "cause": "no such file or folder",
+    "code": "lint.path-unreadable",
+    "next": "Pass the folder holding the app's Swift files or its .xcdatamodeld, and check it's readable.",
+    "what": "Couldn't read the app's source: ../model-lint/fixtures/missing",
+    "why": "The path is missing, or a file or folder in it can't be opened by this user."
+  },
+  "schemaVersion": 1
+}

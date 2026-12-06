@@ -1,0 +1,17 @@
+[package]
+name = "cloudkit-errors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+sync-bench-kit = { path = "../sync-bench-kit" }
+
+[dev-dependencies]
+expect-test.workspace = true
+
+[lints]
+workspace = true

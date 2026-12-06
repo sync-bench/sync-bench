@@ -1,0 +1,17 @@
+{
+  "findings": [
+    {
+      "appleTerm": "Deploy Schema Changes",
+      "breaks": "Every save of a `body` record that sets `file` fails on a user's device.",
+      "code": "schema.field-missing-in-production",
+      "file": null,
+      "fix": "Deploy the schema from Development to Production in the CloudKit Console before the build ships.",
+      "line": null,
+      "page": null,
+      "severity": "error",
+      "what": "Production has no field `file` on `body`, which the app's schema file declares."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "1 error between the app's schema file and Production will fail on users' devices."
+}

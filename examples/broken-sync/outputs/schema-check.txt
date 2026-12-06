@@ -1,0 +1,6 @@
+1 error between the app's schema file and Production will fail on users' devices.
+
+error[schema.field-missing-in-production]: Production has no field `CD_pinned` on `CD_Note`, which the app's schema file declares.
+  Every save of a `CD_Note` record that sets `CD_pinned` fails on a user's device.
+  Fix: Deploy the schema from Development to Production in the CloudKit Console before the build ships.
+  Apple calls this: Deploy Schema Changes

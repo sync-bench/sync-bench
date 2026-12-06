@@ -1,0 +1,5 @@
+{"at":0,"device":"A","event":{"kind":"documented","source":"https://developer.apple.com/documentation/cloudkit/encrypting-user-data"},"scenario":"encryptionReset","version":1}
+{"at":0,"device":"A","event":{"action":"save","kind":"requested","record":"encryption-1"},"scenario":"encryptionReset","version":1}
+{"at":0,"device":"A","event":{"error":{"code":26},"kind":"sent","record":"encryption-1","result":"failed"},"scenario":"encryptionReset","version":1}
+{"at":0,"device":"A","event":{"kind":"engine","name":"fetchedDatabaseChanges"},"scenario":"encryptionReset","version":1}
+{"at":0,"device":"A","event":{"kind":"zoneDeleted","reason":"encryptedDataReset"},"scenario":"encryptionReset","version":1}

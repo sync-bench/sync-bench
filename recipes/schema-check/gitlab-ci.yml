@@ -1,0 +1,14 @@
+# A job for .gitlab-ci.yml on GitLab's hosted macOS runners, with check.sh committed at
+# scripts/sync-bench-check.sh. Add SYNC_BENCH_CKTOOL_TOKEN as a masked CI/CD variable. To check the
+# build before upload too, set SYNC_BENCH_BUILD to the archive in the job that runs xcodebuild
+# archive.
+schema-check:
+  image: macos-15-xcode-16
+  tags:
+    - saas-macos-medium-m1
+  variables:
+    SYNC_BENCH_CONTAINER: iCloud.com.example.app
+    SYNC_BENCH_TEAM: ABCDE12345
+    SYNC_BENCH_APP: App/Schema.ckdb
+  script:
+    - ./scripts/sync-bench-check.sh

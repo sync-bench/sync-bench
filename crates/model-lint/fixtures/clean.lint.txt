@@ -1,0 +1,1 @@
+Checked 4 models for what CloudKit sync refuses, and found nothing.

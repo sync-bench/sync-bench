@@ -1,0 +1,10 @@
+{
+  "error": {
+    "cause": null,
+    "code": "doctor.no-project",
+    "next": "Pass the folder holding the app's .xcodeproj, or the .xcodeproj itself.",
+    "what": "Found no Xcode project: ../project-doctor/fixtures/no-icloud/App",
+    "why": "There's no .xcodeproj in the path, outside hidden folders, build output and dependencies."
+  },
+  "schemaVersion": 1
+}

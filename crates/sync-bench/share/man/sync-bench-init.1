@@ -1,0 +1,27 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-init 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench\-init \- Set an app up for Sync Bench: the CI step, the agent skill and an AGENTS.md section
+.SH SYNOPSIS
+\fBsync\-bench init\fR [\fB\-\-force\fR] [\fB\-\-dry\-run\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIPATH\fR] 
+.SH DESCRIPTION
+Set an app up for Sync Bench: the CI step, the agent skill and an AGENTS.md section
+.SH OPTIONS
+.TP
+\fB\-\-force\fR
+Replace files that exist. A Sync Bench section already in AGENTS.md is kept even so
+.TP
+\fB\-\-dry\-run\fR
+Print what would be written, and write nothing
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+[\fIPATH\fR] [default: .]
+The repository\*(Aqs root folder, with the app\*(Aqs .xcodeproj inside it. The CI step is written for each service the repository already uses: GitHub Actions, Xcode Cloud, Bitrise, CircleCI or GitLab
+.SH VERSION
+v0.1.0

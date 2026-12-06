@@ -1,0 +1,34 @@
+// Made up, not exported from any container: the shape SwiftData's CloudKit mirroring gives a
+// small model with a note and its attachment, until a real export from the probe replaces it.
+DEFINE SCHEMA
+
+    RECORD TYPE CD_Note (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        CD_createdAt    TIMESTAMP,
+        CD_entityName   STRING,
+        CD_pinned       INT64,
+        CD_title        STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_Attachment (
+        "___createTime"   TIMESTAMP,
+        "___createdBy"    REFERENCE,
+        "___etag"         STRING,
+        "___modTime"      TIMESTAMP,
+        "___modifiedBy"   REFERENCE,
+        "___recordID"     REFERENCE QUERYABLE,
+        CD_data_ckAsset   ASSET,
+        CD_entityName     STRING,
+        CD_note           STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );

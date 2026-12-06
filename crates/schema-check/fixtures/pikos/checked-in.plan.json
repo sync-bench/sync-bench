@@ -1,0 +1,17 @@
+{
+  "findings": [
+    {
+      "appleTerm": "Deploy Schema Changes",
+      "breaks": "Permanent: Production never deletes a field or changes its type or encryption.",
+      "code": "plan.field-added",
+      "file": null,
+      "fix": "Check `file`'s type and encryption before deploying; if it was only tried out, delete it from Development first.",
+      "line": null,
+      "page": null,
+      "severity": "note",
+      "what": "Deploying adds field `file` to `body` in Production, as ASSET."
+    }
+  ],
+  "schemaVersion": 1,
+  "summary": "Deploying Development makes 1 change in Production, and it's permanent."
+}

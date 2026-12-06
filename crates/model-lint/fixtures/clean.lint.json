@@ -1,0 +1,5 @@
+{
+  "findings": [],
+  "schemaVersion": 1,
+  "summary": "Checked 4 models for what CloudKit sync refuses, and found nothing."
+}

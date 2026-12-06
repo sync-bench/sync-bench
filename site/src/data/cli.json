@@ -1,0 +1,234 @@
+{
+  "about": "Tests iCloud sync for Apple apps",
+  "commands": [
+    {
+      "about": "Set an app up for Sync Bench: the CI step, the agent skill and an AGENTS.md section",
+      "command": "sync-bench init",
+      "flags": [
+        {
+          "flag": "<PATH>",
+          "help": "The repository's root folder, with the app's .xcodeproj inside it. The CI step is written for each service the repository already uses: GitHub Actions, Xcode Cloud, Bitrise, CircleCI or GitLab",
+          "value": null
+        },
+        {
+          "flag": "--force",
+          "help": "Replace files that exist. A Sync Bench section already in AGENTS.md is kept even so",
+          "value": null
+        },
+        {
+          "flag": "--dry-run",
+          "help": "Print what would be written, and write nothing",
+          "value": null
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        }
+      ],
+      "mcpTool": "init"
+    },
+    {
+      "about": "Fail when Production lacks a type or field the app saves, or can't take a change",
+      "command": "sync-bench schema check",
+      "example": {
+        "command": "sync-bench schema check --app checked-in.ckdb --production production.ckdb --json",
+        "exitCode": 1,
+        "output": {
+          "findings": [
+            {
+              "appleTerm": "Deploy Schema Changes",
+              "breaks": "Every save of a `body` record that sets `file` fails on a user's device.",
+              "code": "schema.field-missing-in-production",
+              "file": null,
+              "fix": "Deploy the schema from Development to Production in the CloudKit Console before the build ships.",
+              "line": null,
+              "page": null,
+              "severity": "error",
+              "what": "Production has no field `file` on `body`, which the app's schema file declares."
+            }
+          ],
+          "schemaVersion": 1,
+          "summary": "1 error between the app's schema file and Production will fail on users' devices."
+        }
+      },
+      "flags": [
+        {
+          "flag": "--container",
+          "help": "The iCloud container to read Development and Production from, through `xcrun cktool`. The token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool's keychain",
+          "value": "ID"
+        },
+        {
+          "flag": "--team",
+          "help": "The Apple Developer team the container belongs to",
+          "value": "ID"
+        },
+        {
+          "flag": "--app",
+          "help": "The schema file the app ships with. What it declares and Production lacks is an error",
+          "value": "FILE"
+        },
+        {
+          "flag": "--development",
+          "help": "An export of Development, for an app that ships no schema file",
+          "value": "FILE"
+        },
+        {
+          "flag": "--production",
+          "help": "An export of Production",
+          "value": "FILE"
+        },
+        {
+          "flag": "--build",
+          "help": "A signed .xcarchive or .app about to be uploaded. Its iCloud environment entitlement must say Production",
+          "value": "PATH"
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        },
+        {
+          "flag": "--format",
+          "help": "How to print the report: text, json, xcode, a line per finding for Xcode's issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step",
+          "value": "FORMAT"
+        }
+      ],
+      "mcpTool": "schema_check"
+    },
+    {
+      "about": "Show what deploying Development to Production would change, and which changes are permanent",
+      "command": "sync-bench schema plan",
+      "flags": [
+        {
+          "flag": "--container",
+          "help": "The iCloud container to read Development and Production from, through `xcrun cktool`. The token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool's keychain",
+          "value": "ID"
+        },
+        {
+          "flag": "--team",
+          "help": "The Apple Developer team the container belongs to",
+          "value": "ID"
+        },
+        {
+          "flag": "--development",
+          "help": "An export of Development",
+          "value": "FILE"
+        },
+        {
+          "flag": "--production",
+          "help": "An export of Production",
+          "value": "FILE"
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        }
+      ],
+      "mcpTool": "schema_plan"
+    },
+    {
+      "about": "Fail on SwiftData models and Core Data model files that CloudKit sync refuses",
+      "command": "sync-bench lint",
+      "flags": [
+        {
+          "flag": "<PATH>",
+          "help": "The app's source folder, or one Swift file or .xcdatamodeld. Folders are searched, skipping hidden ones, build output and dependencies",
+          "value": null
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        },
+        {
+          "flag": "--format",
+          "help": "How to print the report: text, json, xcode, a line per finding for Xcode's issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step",
+          "value": "FORMAT"
+        }
+      ],
+      "mcpTool": "lint"
+    },
+    {
+      "about": "Fail when an Xcode project's setup is missing something iCloud sync needs",
+      "command": "sync-bench doctor",
+      "flags": [
+        {
+          "flag": "<PATH>",
+          "help": "The folder holding the app's .xcodeproj, or the .xcodeproj itself. Each target's Release configuration is checked, and Swift files beside it are searched for container IDs",
+          "value": null
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        },
+        {
+          "flag": "--format",
+          "help": "How to print the report: text, json, xcode, a line per finding for Xcode's issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step",
+          "value": "FORMAT"
+        }
+      ],
+      "mcpTool": "doctor"
+    },
+    {
+      "about": "Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it",
+      "command": "sync-bench explain",
+      "flags": [
+        {
+          "flag": "<ERROR>",
+          "help": "A CloudKit error's code, such as 25 or (25/2035), or its name, such as quotaExceeded or CKErrorQuotaExceeded. Or a lint or doctor finding's code, such as lint.unique-constraint",
+          "value": null
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        }
+      ],
+      "mcpTool": "explain"
+    },
+    {
+      "about": "Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding",
+      "command": "sync-bench recording summarize",
+      "flags": [
+        {
+          "flag": "<FILE>",
+          "help": "The .jsonl file the probe wrote, one event per line",
+          "value": null
+        },
+        {
+          "flag": "--json",
+          "help": "Print JSON for agents and CI",
+          "value": null
+        }
+      ],
+      "mcpTool": "recording_summarize"
+    },
+    {
+      "about": "Serve every command as an MCP tool on stdin and stdout",
+      "command": "sync-bench mcp",
+      "flags": [],
+      "mcpTool": null
+    }
+  ],
+  "exitCodes": [
+    {
+      "code": 0,
+      "means": "Nothing found, or notes only."
+    },
+    {
+      "code": 1,
+      "means": "At least one error-level finding."
+    },
+    {
+      "code": 2,
+      "means": "The check couldn't run."
+    },
+    {
+      "code": 64,
+      "means": "The arguments were wrong."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sync-bench-explain 1  "sync-bench 0.1.0" 
+.SH NAME
+sync\-bench\-explain \- Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it
+.SH SYNOPSIS
+\fBsync\-bench explain\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIERROR\fR> 
+.SH DESCRIPTION
+Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print JSON for agents and CI
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIERROR\fR>
+A CloudKit error\*(Aqs code, such as 25 or (25/2035), or its name, such as quotaExceeded or CKErrorQuotaExceeded. Or a lint or doctor finding\*(Aqs code, such as lint.unique\-constraint
+.SH VERSION
+v0.1.0

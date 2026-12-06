@@ -1,0 +1,475 @@
+#compdef sync-bench
+
+autoload -U is-at-least
+
+_sync-bench() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_sync-bench_commands" \
+"*::: :->sync-bench" \
+&& ret=0
+    case $state in
+    (sync-bench)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-command-$line[1]:"
+        case $line[1] in
+            (init)
+_arguments "${_arguments_options[@]}" : \
+'--force[Replace files that exist. A Sync Bench section already in AGENTS.md is kept even so]' \
+'--dry-run[Print what would be written, and write nothing]' \
+'--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::path -- The repository'\''s root folder, with the app'\''s .xcodeproj inside it. The CI step is written for each service the repository already uses\: GitHub Actions, Xcode Cloud, Bitrise, CircleCI or GitLab:_files' \
+&& ret=0
+;;
+(schema)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_sync-bench__subcmd__schema_commands" \
+"*::: :->schema" \
+&& ret=0
+
+    case $state in
+    (schema)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-schema-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" : \
+'--container=[The iCloud container to read Development and Production from, through \`xcrun cktool\`. The token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool'\''s keychain]:ID:_default' \
+'--team=[The Apple Developer team the container belongs to]:ID:_default' \
+'(--development)--app=[The schema file the app ships with. What it declares and Production lacks is an error]:FILE:_files' \
+'(--container)--development=[An export of Development, for an app that ships no schema file]:FILE:_files' \
+'--production=[An export of Production]:FILE:_files' \
+'--build=[A signed .xcarchive or .app about to be uploaded. Its iCloud environment entitlement must say Production]:PATH:_files' \
+'--format=[How to print the report\: text, json, xcode, a line per finding for Xcode'\''s issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step]:FORMAT:(text json xcode github)' \
+'(--format)--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(plan)
+_arguments "${_arguments_options[@]}" : \
+'--container=[The iCloud container to read Development and Production from, through \`xcrun cktool\`. The token comes from SYNC_BENCH_CKTOOL_TOKEN, or else cktool'\''s keychain]:ID:_default' \
+'--team=[The Apple Developer team the container belongs to]:ID:_default' \
+'(--container)--development=[An export of Development]:FILE:_files' \
+'--production=[An export of Production]:FILE:_files' \
+'--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sync-bench__subcmd__schema__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-schema-help-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(plan)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(lint)
+_arguments "${_arguments_options[@]}" : \
+'--format=[How to print the report\: text, json, xcode, a line per finding for Xcode'\''s issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step]:FORMAT:(text json xcode github)' \
+'(--format)--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':path -- The app'\''s source folder, or one Swift file or .xcdatamodeld. Folders are searched, skipping hidden ones, build output and dependencies:_files' \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+'--format=[How to print the report\: text, json, xcode, a line per finding for Xcode'\''s issue navigator from a Run Script build phase, or github, the text with an annotation per finding for a GitHub Actions step]:FORMAT:(text json xcode github)' \
+'(--format)--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':path -- The folder holding the app'\''s .xcodeproj, or the .xcodeproj itself. Each target'\''s Release configuration is checked, and Swift files beside it are searched for container IDs:_files' \
+&& ret=0
+;;
+(explain)
+_arguments "${_arguments_options[@]}" : \
+'--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':error -- A CloudKit error'\''s code, such as 25 or (25/2035), or its name, such as quotaExceeded or CKErrorQuotaExceeded. Or a lint or doctor finding'\''s code, such as lint.unique-constraint:_default' \
+&& ret=0
+;;
+(recording)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_sync-bench__subcmd__recording_commands" \
+"*::: :->recording" \
+&& ret=0
+
+    case $state in
+    (recording)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-recording-command-$line[1]:"
+        case $line[1] in
+            (summarize)
+_arguments "${_arguments_options[@]}" : \
+'--json[Print JSON for agents and CI]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':file -- The .jsonl file the probe wrote, one event per line:_files' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sync-bench__subcmd__recording__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-recording-help-command-$line[1]:"
+        case $line[1] in
+            (summarize)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(mcp)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sync-bench__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-help-command-$line[1]:"
+        case $line[1] in
+            (init)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(schema)
+_arguments "${_arguments_options[@]}" : \
+":: :_sync-bench__subcmd__help__subcmd__schema_commands" \
+"*::: :->schema" \
+&& ret=0
+
+    case $state in
+    (schema)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-help-schema-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(plan)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(lint)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(explain)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(recording)
+_arguments "${_arguments_options[@]}" : \
+":: :_sync-bench__subcmd__help__subcmd__recording_commands" \
+"*::: :->recording" \
+&& ret=0
+
+    case $state in
+    (recording)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sync-bench-help-recording-command-$line[1]:"
+        case $line[1] in
+            (summarize)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(mcp)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_sync-bench_commands] )) ||
+_sync-bench_commands() {
+    local commands; commands=(
+'init:Set an app up for Sync Bench\: the CI step, the agent skill and an AGENTS.md section' \
+'schema:Check a CloudKit schema against Production, or plan a deploy to it' \
+'lint:Fail on SwiftData models and Core Data model files that CloudKit sync refuses' \
+'doctor:Fail when an Xcode project'\''s setup is missing something iCloud sync needs' \
+'explain:Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it' \
+'recording:Read a recording of what real iCloud did, written by Sync Bench'\''s probe' \
+'mcp:Serve every command as an MCP tool on stdin and stdout' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__doctor_commands] )) ||
+_sync-bench__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench doctor commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__explain_commands] )) ||
+_sync-bench__subcmd__explain_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench explain commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help_commands] )) ||
+_sync-bench__subcmd__help_commands() {
+    local commands; commands=(
+'init:Set an app up for Sync Bench\: the CI step, the agent skill and an AGENTS.md section' \
+'schema:Check a CloudKit schema against Production, or plan a deploy to it' \
+'lint:Fail on SwiftData models and Core Data model files that CloudKit sync refuses' \
+'doctor:Fail when an Xcode project'\''s setup is missing something iCloud sync needs' \
+'explain:Say what a CloudKit error means, why it happens and what to do about it, or what a lint or doctor rule catches and how to fix it' \
+'recording:Read a recording of what real iCloud did, written by Sync Bench'\''s probe' \
+'mcp:Serve every command as an MCP tool on stdin and stdout' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__doctor_commands] )) ||
+_sync-bench__subcmd__help__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help doctor commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__explain_commands] )) ||
+_sync-bench__subcmd__help__subcmd__explain_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help explain commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__help_commands] )) ||
+_sync-bench__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__init_commands] )) ||
+_sync-bench__subcmd__help__subcmd__init_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help init commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__lint_commands] )) ||
+_sync-bench__subcmd__help__subcmd__lint_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help lint commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__mcp_commands] )) ||
+_sync-bench__subcmd__help__subcmd__mcp_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help mcp commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__recording_commands] )) ||
+_sync-bench__subcmd__help__subcmd__recording_commands() {
+    local commands; commands=(
+'summarize:Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding' \
+    )
+    _describe -t commands 'sync-bench help recording commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__recording__subcmd__summarize_commands] )) ||
+_sync-bench__subcmd__help__subcmd__recording__subcmd__summarize_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help recording summarize commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__schema_commands] )) ||
+_sync-bench__subcmd__help__subcmd__schema_commands() {
+    local commands; commands=(
+'check:Fail when Production lacks a type or field the app saves, or can'\''t take a change' \
+'plan:Show what deploying Development to Production would change, and which changes are permanent' \
+    )
+    _describe -t commands 'sync-bench help schema commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__schema__subcmd__check_commands] )) ||
+_sync-bench__subcmd__help__subcmd__schema__subcmd__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help schema check commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__help__subcmd__schema__subcmd__plan_commands] )) ||
+_sync-bench__subcmd__help__subcmd__schema__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench help schema plan commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__init_commands] )) ||
+_sync-bench__subcmd__init_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench init commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__lint_commands] )) ||
+_sync-bench__subcmd__lint_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench lint commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__mcp_commands] )) ||
+_sync-bench__subcmd__mcp_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench mcp commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__recording_commands] )) ||
+_sync-bench__subcmd__recording_commands() {
+    local commands; commands=(
+'summarize:Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench recording commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__recording__subcmd__help_commands] )) ||
+_sync-bench__subcmd__recording__subcmd__help_commands() {
+    local commands; commands=(
+'summarize:Say per scenario and device what iCloud did, in plain sentences, and what each device ended up holding' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench recording help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__recording__subcmd__help__subcmd__help_commands] )) ||
+_sync-bench__subcmd__recording__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench recording help help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__recording__subcmd__help__subcmd__summarize_commands] )) ||
+_sync-bench__subcmd__recording__subcmd__help__subcmd__summarize_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench recording help summarize commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__recording__subcmd__summarize_commands] )) ||
+_sync-bench__subcmd__recording__subcmd__summarize_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench recording summarize commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema_commands] )) ||
+_sync-bench__subcmd__schema_commands() {
+    local commands; commands=(
+'check:Fail when Production lacks a type or field the app saves, or can'\''t take a change' \
+'plan:Show what deploying Development to Production would change, and which changes are permanent' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench schema commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__check_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench schema check commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__help_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__help_commands() {
+    local commands; commands=(
+'check:Fail when Production lacks a type or field the app saves, or can'\''t take a change' \
+'plan:Show what deploying Development to Production would change, and which changes are permanent' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sync-bench schema help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__help__subcmd__check_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__help__subcmd__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench schema help check commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__help__subcmd__help_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench schema help help commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__help__subcmd__plan_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__help__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench schema help plan commands' commands "$@"
+}
+(( $+functions[_sync-bench__subcmd__schema__subcmd__plan_commands] )) ||
+_sync-bench__subcmd__schema__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'sync-bench schema plan commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_sync-bench" ]; then
+    _sync-bench "$@"
+else
+    compdef _sync-bench sync-bench
+fi

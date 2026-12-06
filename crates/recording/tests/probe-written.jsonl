@@ -1,0 +1,13 @@
+{"at":0.25,"device":"A","event":{"action":"save","kind":"requested","record":"counter-1"},"scenario":"writer-check","version":1}
+{"at":0.5,"device":"A","event":{"kind":"engine","name":"sentRecordZoneChanges"},"scenario":"writer-check","version":1}
+{"at":0.75,"device":"A","event":{"kind":"sent","record":"counter-1","result":"saved"},"scenario":"writer-check","version":1}
+{"at":1,"device":"A","event":{"changeToken":"token-hash-1","kind":"engine","name":"stateUpdate"},"scenario":"writer-check","version":1}
+{"at":1.25,"device":"A","event":{"action":"delete","kind":"requested","record":"counter-2"},"scenario":"writer-check","version":1}
+{"at":1.5,"device":"A","event":{"error":{"code":14},"kind":"sent","record":"counter-2","result":"failed"},"scenario":"writer-check","version":1}
+{"at":1.75,"device":"A","event":{"error":{"code":7,"retryAfter":3},"kind":"failed"},"scenario":"writer-check","version":1}
+{"at":2,"device":"A","event":{"change":"modified","kind":"fetched","record":"counter-3"},"scenario":"writer-check","version":1}
+{"at":2.25,"device":"B","event":{"change":"modified","kind":"fetched","record":"counter-1"},"scenario":"writer-check","version":1}
+{"at":2.5,"device":"B","event":{"change":"deleted","kind":"fetched","record":"counter-4"},"scenario":"writer-check","version":1}
+{"at":2.75,"device":"B","event":{"change":"signOut","kind":"account","unsent":["counter-5"]},"scenario":"writer-check","version":1}
+{"at":3,"device":"B","event":{"kind":"zoneDeleted","reason":"purged"},"scenario":"writer-check","version":1}
+{"at":3.25,"device":"B","event":{"kind":"appState","state":"background"},"scenario":"writer-check","version":1}

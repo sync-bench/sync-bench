@@ -1,0 +1,23 @@
+# A job for .circleci/config.yml, with check.sh committed at scripts/sync-bench-check.sh. Add
+# SYNC_BENCH_CKTOOL_TOKEN to a context or the project's environment variables. To check the build
+# before upload too, set SYNC_BENCH_BUILD to the archive in the job that runs xcodebuild archive.
+version: 2.1
+
+jobs:
+  schema-check:
+    macos:
+      xcode: "16.4.0"
+    environment:
+      SYNC_BENCH_CONTAINER: iCloud.com.example.app
+      SYNC_BENCH_TEAM: ABCDE12345
+      SYNC_BENCH_APP: App/Schema.ckdb
+    steps:
+      - checkout
+      - run:
+          name: Sync Bench schema check
+          command: ./scripts/sync-bench-check.sh
+
+workflows:
+  check:
+    jobs:
+      - schema-check

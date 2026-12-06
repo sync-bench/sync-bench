@@ -1,0 +1,15 @@
+[package]
+name = "model-lint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+plist.workspace = true
+roxmltree.workspace = true
+sync-bench-kit = { path = "../sync-bench-kit" }
+
+[lints]
+workspace = true
