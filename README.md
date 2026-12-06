@@ -139,16 +139,16 @@ Run the same check in CI. On GitHub Actions it's one workflow file, with the tok
 
 ```sh
 # .github/workflows/schema-check.yml
-name: Schema check
+name: Sync Bench
 
 on:
   pull_request:
 
 jobs:
-  schema-check:
+  sync-bench:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: sync-bench/schema-check@v1
         with:
           container: iCloud.com.example.app

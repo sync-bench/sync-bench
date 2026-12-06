@@ -278,12 +278,14 @@ fn workflow(ids: &IcloudIds) -> String {
     workflow
 }
 
-/// The README's ```yaml block, which is the workflow a reader copies.
+/// The README's ```yaml block that names a container, which is the workflow running every check.
 fn action_workflow() -> &'static str {
     ACTION_README
-        .split_once("```yaml\n")
-        .and_then(|(_, rest)| rest.split_once("```"))
-        .map_or("", |(block, _)| block)
+        .split("```yaml\n")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("```").map(|(block, _)| block))
+        .find(|block| block.contains(EXAMPLE_CONTAINER))
+        .unwrap_or("")
 }
 
 fn only(values: &std::collections::BTreeSet<String>) -> Option<&str> {

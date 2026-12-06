@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "app-build"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "plist",
  "sync-bench-kit",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "cktool"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schema-check",
  "sync-bench-kit",
@@ -177,7 +177,7 @@ dependencies = [
 
 [[package]]
 name = "cloudkit-errors"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "serde_json",
@@ -192,7 +192,7 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
 name = "commands"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "app-build",
  "cloudkit-errors",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "lab-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "recording",
@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "lab-icloud"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cloudkit-errors",
  "lab-core",
@@ -554,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "model-lint"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "plist",
  "roxmltree",
@@ -650,7 +650,7 @@ dependencies = [
 
 [[package]]
 name = "project-doctor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "app-build",
  "plist",
@@ -659,7 +659,7 @@ dependencies = [
 
 [[package]]
 name = "project-init"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "project-doctor",
@@ -693,7 +693,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "recording"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "schemars",
@@ -786,7 +786,7 @@ checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
 
 [[package]]
 name = "schema-check"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "sync-bench-kit",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cktool",
  "clap",
@@ -944,7 +944,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench-kit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "expect-test",
  "serde_json",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "sync-bench-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cktool",
  "commands",

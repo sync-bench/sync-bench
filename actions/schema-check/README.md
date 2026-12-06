@@ -1,29 +1,46 @@
-# Schema check action
+# Sync Bench
 
-Fails a job when iCloud's Production lacks a type, field or index the app saves or queries, so a
-build that would fail on users' devices never ships. The report goes in the job log and the job
-summary.
+Catch iCloud sync mistakes in pull requests, before they reach anyone's device. Sync Bench reads an
+Apple app's models, Xcode project and CloudKit schema, and fails the job on anything that would
+break sync, with each finding marked on its line in the diff.
 
-**The schema check runs on a macOS runner.** It reads the container through `xcrun cktool`, which
-ships with Xcode.
+```text
+error[lint.relationship-required]: BrokenSync/Journal.swift:22: `Note.journal` is a relationship that isn't optional.
+  Related records sync one at a time and in any order, so one can arrive before what it points to.
+  Fix: Make its type optional with `?`, and handle nil where it's read.
+  More: https://syncbench.dev/rules/lint-relationship-required
+```
 
-**The token is a CloudKit management token**, created in the CloudKit Console for the container's
-team and kept as a repository secret.
+## What it checks
 
-**Name the schema file the app ships with, if it has one.** Without it, the app's side is the
-container's Development, which only catches a schema someone forgot to deploy.
+- **Lint: models CloudKit refuses.** A unique constraint, a required attribute with no default, or
+  a relationship that isn't optional or has no inverse makes the app's store fail to load once sync
+  is on. Works for SwiftData and Core Data.
+- **Doctor: the project setup sync needs.** iCloud turned on without CloudKit or a container, no
+  push entitlement or remote notification background mode, so changes from other devices arrive
+  late, or code naming a container the entitlements don't list.
+- **Schema: what Production lacks.** A record type, field or index the app saves or queries that
+  iCloud's Production doesn't have works in development and fails on every user's device.
+
+Lint and doctor need no setup and run on Linux. The schema check needs a CloudKit management token
+and a macOS runner, because it reads the container through `cktool`, which ships with Xcode.
+
+## All three checks
+
+Create a CloudKit management token in the CloudKit Console, under the container's team, and add it
+as a repository secret named `CLOUDKIT_MANAGEMENT_TOKEN`. Then add this workflow:
 
 ```yaml
-name: Schema check
+name: Sync Bench
 
 on:
   pull_request:
 
 jobs:
-  schema-check:
+  sync-bench:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: sync-bench/schema-check@v1
         with:
           container: iCloud.com.example.app
@@ -32,36 +49,58 @@ jobs:
           app: App/Schema.ckdb
 ```
 
-**Before an upload, pass the signed archive as `build`**, from the step after `xcodebuild
-archive`. The job then also fails when the build's iCloud environment entitlement isn't
-Production.
+**`app` is the schema file the app ships with**, if it has one. Without it, the app's side is the
+container's Development, which only catches a schema someone forgot to deploy.
 
-**Lint and doctor need no token, and run on Linux.** Lint fails on SwiftData models and Core Data
-model files that CloudKit sync refuses, and doctor on a project setup missing something sync
-needs. Each finding shows as an annotation on the line it names, in the pull request's diff. Name
-them in `checks`, with `schema` too where the job has the token:
+`sync-bench init` writes this workflow for you, with the container and team filled in from the
+project.
+
+## Lint and doctor only
+
+No token, no inputs, and a Linux runner:
 
 ```yaml
-name: Sync checks
+name: Sync Bench
 
 on:
   pull_request:
 
 jobs:
-  sync-checks:
+  sync-bench:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: sync-bench/schema-check@v1
-        with:
-          checks: lint, doctor
 ```
 
-**`path` is the folder holding the app's `.xcodeproj` and its source**, for lint and doctor. It
-defaults to the repository's root.
+## Before an upload
 
-**A check that couldn't run fails the job too**, like one whose token was refused. The summary says
-why and what to do next, so a broken setup never passes as a clean schema.
+Pass the signed archive as `build`, in the workflow that archives the app, after `xcodebuild
+archive`. The job then also fails when the build's iCloud environment entitlement isn't Production,
+which App Store Connect would refuse.
+
+## Inputs
+
+| Input | Default | What it's for |
+| --- | --- | --- |
+| `checks` | lint and doctor, and schema once `container` is set | Which checks to run, separated by commas: `lint`, `doctor`, `schema` |
+| `path` | the repository's root | The folder holding the app's `.xcodeproj` and its source, for lint and doctor |
+| `container` | | The iCloud container to check, like `iCloud.com.example.app` |
+| `team` | | The Apple Developer team the container belongs to |
+| `token` | | A CloudKit management token for the container, from a repository secret |
+| `app` | | The schema file the app ships with |
+| `build` | | A signed `.xcarchive` or `.app` about to be uploaded |
+
+## When a check can't run
+
+It fails the job, and the annotation says why and what to do, like a token that was refused or a
+container that isn't named. A broken setup never passes as a clean check. The one exception is a
+repository with no `.xcodeproj` when `checks` is left out: doctor is skipped with a warning, since a
+project generated by XcodeGen or Tuist may not be committed.
+
+The step puts `sync-bench` on the job's `PATH`, so a later step can run it too, like
+`sync-bench explain` on an error code. Every finding links to a page on what it means and how to fix
+it.
 
 ## Licence
 
